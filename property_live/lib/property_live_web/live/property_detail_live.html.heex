@@ -1,0 +1,124 @@
+<%!--
+  Property detail page.
+
+  Key things to notice:
+  - <.link navigate> vs <.link patch> vs plain <a href> — each behaves differently
+  - @property may be nil briefly on first render; use :if guard
+--%>
+
+<div :if={@property}>
+  <%!-- ===== Breadcrumb + Back Navigation ===== --%>
+  <%!--
+    Three navigation options — understanding the difference is important:
+
+    1. <.link navigate={~p"/properties"}>
+       LiveView navigation. Unmounts THIS LiveView, mounts PropertiesLive.
+       WebSocket STAYS ALIVE (same live_session).
+       No full page reload. Fast. Correct for going to another LiveView page.
+
+    2. <.link patch={~p"/properties/#{@property.id}?foo=bar"}>
+       Updates URL, calls handle_params on THIS LiveView. Does NOT unmount.
+       WebSocket stays. No LiveView swap. Used for: updating URL params
+       while staying on the same page (filters, sort, tab changes).
+
+    3. <a href={~p"/properties"}>
+       Regular HTML link. Full HTTP request. Page reload.
+       Use when: leaving a live_session, going to a non-LiveView route.
+
+    Rule of thumb:
+      Same page, URL change only → patch
+      Different LiveView page       → navigate
+      Non-LiveView or external       → plain <a href>
+  --%>
+  <div class="text-sm breadcrumbs mb-6">
+    <ul>
+      <li>
+        <.link navigate={~p"/"} class="text-base-content/50 hover:text-primary">
+          Dashboard
+        </.link>
+      </li>
+      <li>
+        <.link navigate={~p"/properties"} class="text-base-content/50 hover:text-primary">
+          Properties
+        </.link>
+      </li>
+      <li class="text-base-content">{@property.title}</li>
+    </ul>
+  </div>
+
+  <%!-- ===== Property Header ===== --%>
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-3xl font-bold mb-1">{@property.title}</h1>
+      <p class="text-base-content/60 flex items-center gap-1">
+        <.icon name="hero-map-pin-micro" class="size-4" />
+        {@property.location}
+      </p>
+    </div>
+    <div class="text-right">
+      <p class="text-3xl font-bold text-primary">${format_price(@property.price)}</p>
+      <.status_badge status={@property.status} />
+    </div>
+  </div>
+
+  <%!-- ===== Key Stats ===== --%>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="stat bg-base-100 border border-base-300 rounded-box p-4">
+      <div class="stat-title text-xs">Bedrooms</div>
+      <div class="stat-value text-xl">{bedroom_label(@property.bedrooms)}</div>
+    </div>
+    <div class="stat bg-base-100 border border-base-300 rounded-box p-4">
+      <div class="stat-title text-xs">Bathrooms</div>
+      <div class="stat-value text-xl">{bathroom_label(@property.bathrooms)}</div>
+    </div>
+    <div class="stat bg-base-100 border border-base-300 rounded-box p-4">
+      <div class="stat-title text-xs">Area</div>
+      <div class="stat-value text-xl">{format_number(@property.area_sqft)} sqft</div>
+    </div>
+    <div class="stat bg-base-100 border border-base-300 rounded-box p-4">
+      <div class="stat-title text-xs">Type</div>
+      <div class="stat-value text-xl capitalize">{@property.type}</div>
+    </div>
+  </div>
+
+  <%!-- ===== Description ===== --%>
+  <div class="card bg-base-100 border border-base-300 shadow-sm mb-8">
+    <div class="card-body">
+      <h2 class="card-title text-lg">About this property</h2>
+      <p class="text-base-content/80 leading-relaxed">{@property.description}</p>
+    </div>
+  </div>
+
+  <%!-- ===== Navigation Demo ===== --%>
+  <%!--
+    This section exists purely to show you the three navigation types
+    side by side. In a real app you'd only have the "Back" button.
+  --%>
+  <div class="card bg-base-200 border border-base-300">
+    <div class="card-body">
+      <h3 class="font-semibold text-sm mb-3">Navigation Types (for learning)</h3>
+      <div class="flex flex-wrap gap-3">
+        <.link navigate={~p"/properties"} class="btn btn-primary btn-sm">
+          <.icon name="hero-arrow-left-micro" class="size-4" />
+          navigate — LiveView swap (no reload)
+        </.link>
+
+        <.link patch={~p"/properties/#{@property.id}"} class="btn btn-outline btn-sm">
+          patch — same page, URL update only
+        </.link>
+
+        <a href="/properties" class="btn btn-ghost btn-sm">
+          plain href — full page reload
+        </a>
+      </div>
+      <p class="text-xs text-base-content/50 mt-2">
+        Open Network tab in devtools and click each to see the difference.
+      </p>
+    </div>
+  </div>
+</div>
+
+<%!-- Loading state — shown briefly while handle_params is running --%>
+<div :if={is_nil(@property)} class="flex justify-center py-24">
+  <span class="loading loading-spinner loading-lg text-primary"></span>
+</div>

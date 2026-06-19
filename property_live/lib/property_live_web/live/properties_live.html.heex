@@ -1,0 +1,186 @@
+<%!--
+  Properties listing page.
+
+  Key things to notice:
+  - The filter form uses phx-change="filter" — fires on EVERY change (no submit needed)
+  - Filters live in the URL — check the address bar as you type
+  - View toggle switches between card grid and table without a page reload
+--%>
+
+<div class="mb-6">
+  <h1 class="text-2xl font-bold mb-1">Properties</h1>
+  <p class="text-base-content/60">
+    Showing {@result_count} {if @result_count == 1, do: "property", else: "properties"}
+  </p>
+</div>
+
+<%!-- ===== Filter Form ===== --%>
+<%!--
+  phx-change="filter" — fires handle_event("filter", params, socket)
+  on EVERY input change (each keystroke, each select change).
+  No submit button needed for live filtering.
+
+  The form's name="filters" means params arrive as:
+  %{"filters" => %{"search" => "...", "type" => "...", "status" => "..."}}
+  That's why handle_event pattern-matches %{"filters" => filter_params}.
+--%>
+<form phx-change="filter" class="mb-6">
+  <div class="flex flex-wrap gap-3 items-end">
+    <%!-- Search input --%>
+    <div class="form-control flex-1 min-w-48">
+      <label class="label">
+        <span class="label-text text-xs font-medium">Search</span>
+      </label>
+      <input
+        type="text"
+        name="filters[search]"
+        value={@filters["search"]}
+        placeholder="Search by title or location..."
+        class="input input-bordered input-sm"
+        phx-debounce="300"
+      />
+      <%!--
+        phx-debounce="300" — wait 300ms after the user stops typing before
+        firing the phx-change event. Without this, every single keystroke
+        fires a server round trip. 300ms feels instant but cuts events by ~80%.
+      --%>
+    </div>
+
+    <%!-- Type filter --%>
+    <div class="form-control min-w-36">
+      <label class="label">
+        <span class="label-text text-xs font-medium">Type</span>
+      </label>
+      <select name="filters[type]" class="select select-bordered select-sm">
+        <option value="">All Types</option>
+        <option value="apartment" selected={@filters["type"] == "apartment"}>Apartment</option>
+        <option value="house" selected={@filters["type"] == "house"}>House</option>
+        <option value="condo" selected={@filters["type"] == "condo"}>Condo</option>
+        <option value="townhouse" selected={@filters["type"] == "townhouse"}>Townhouse</option>
+        <option value="villa" selected={@filters["type"] == "villa"}>Villa</option>
+      </select>
+    </div>
+
+    <%!-- Status filter --%>
+    <div class="form-control min-w-36">
+      <label class="label">
+        <span class="label-text text-xs font-medium">Status</span>
+      </label>
+      <select name="filters[status]" class="select select-bordered select-sm">
+        <option value="">All Status</option>
+        <option value="available" selected={@filters["status"] == "available"}>Available</option>
+        <option value="pending" selected={@filters["status"] == "pending"}>Pending</option>
+        <option value="sold" selected={@filters["status"] == "sold"}>Sold</option>
+      </select>
+    </div>
+
+    <%!-- Clear filters — only show when filters are active --%>
+    <div :if={@filters["search"] != "" or @filters["type"] != "" or @filters["status"] != ""}>
+      <.link patch={~p"/properties"} class="btn btn-ghost btn-sm">
+        <.icon name="hero-x-mark-micro" class="size-4" />
+        Clear
+      </.link>
+    </div>
+  </div>
+</form>
+
+<%!-- ===== View Mode Toggle ===== --%>
+<%!--
+  phx-click fires handle_event("toggle_view", %{"mode" => "cards"}, socket).
+  phx-value-mode sets the "mode" key in the params map.
+  This only updates the :view_mode assign — no URL change needed since
+  view preference doesn't need to be shareable.
+--%>
+<div class="flex justify-end mb-4 gap-1">
+  <button
+    phx-click="toggle_view"
+    phx-value-mode="cards"
+    class={["btn btn-sm btn-square", @view_mode == :cards && "btn-primary" || "btn-ghost"]}
+    title="Card view"
+  >
+    <.icon name="hero-squares-2x2-micro" class="size-4" />
+  </button>
+  <button
+    phx-click="toggle_view"
+    phx-value-mode="table"
+    class={["btn btn-sm btn-square", @view_mode == :table && "btn-primary" || "btn-ghost"]}
+    title="Table view"
+  >
+    <.icon name="hero-list-bullet-micro" class="size-4" />
+  </button>
+</div>
+
+<%!-- ===== Card View ===== --%>
+<div :if={@view_mode == :cards}>
+  <div :if={@properties != []} class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <%!--
+      <.property_card> with a custom :actions slot.
+      The slot overrides the default "View Details" button inside the component.
+      The component controls the layout; we control the buttons.
+    --%>
+    <.property_card :for={p <- @properties} property={p}>
+      <:actions>
+        <.link navigate={~p"/properties/#{p.id}"} class="btn btn-primary btn-sm">
+          View Details
+        </.link>
+        <button
+          phx-click="toggle_view"
+          phx-value-mode="table"
+          class="btn btn-ghost btn-sm"
+          title="Switch to table"
+        >
+          <.icon name="hero-list-bullet-micro" class="size-4" />
+        </button>
+      </:actions>
+    </.property_card>
+  </div>
+
+  <%!-- Empty state --%>
+  <div :if={@properties == []} class="text-center py-16 text-base-content/40">
+    <.icon name="hero-magnifying-glass" class="size-12 mx-auto mb-3" />
+    <p class="text-lg font-medium">No properties found</p>
+    <p class="text-sm mt-1">Try adjusting your filters</p>
+    <.link patch={~p"/properties"} class="btn btn-ghost btn-sm mt-4">
+      Clear all filters
+    </.link>
+  </div>
+</div>
+
+<%!-- ===== Table View ===== --%>
+<%!--
+  <.property_table> uses the :col slot pattern.
+  Each <:col> declares a column — label for the header, content for each row.
+  The component iterates over properties and renders_slot(col, property)
+  for each cell — passing the row data into the slot's inner_block.
+--%>
+<div :if={@view_mode == :table}>
+  <.property_table :if={@properties != []} properties={@properties}>
+    <:col label="Property">
+      <div class="font-medium">{@row.title}</div>
+      <div class="text-xs text-base-content/60">{@row.location}</div>
+    </:col>
+    <:col label="Price">
+      <span class="font-bold text-primary">${format_price(@row.price)}</span>
+    </:col>
+    <:col label="Type">
+      <span class="capitalize badge badge-ghost badge-sm">{@row.type}</span>
+    </:col>
+    <:col label="Details">
+      {bedroom_label(@row.bedrooms)} · {bathroom_label(@row.bathrooms)} · {format_number(@row.area_sqft)} sqft
+    </:col>
+    <:col label="Status">
+      <.status_badge status={@row.status} />
+    </:col>
+    <:col label="">
+      <.link navigate={~p"/properties/#{@row.id}"} class="btn btn-ghost btn-xs">
+        View
+      </.link>
+    </:col>
+  </.property_table>
+
+  <div :if={@properties == []} class="text-center py-16 text-base-content/40">
+    <.icon name="hero-magnifying-glass" class="size-12 mx-auto mb-3" />
+    <p>No properties match your filters.</p>
+    <.link patch={~p"/properties"} class="btn btn-ghost btn-sm mt-4">Clear filters</.link>
+  </div>
+</div>

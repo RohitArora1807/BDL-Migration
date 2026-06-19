@@ -1,0 +1,160 @@
+<%!--
+  Co-located template file — Phoenix auto-detects this as the template for DashboardLive.
+  The module does NOT need a render/1 function when this file exists.
+
+  @assigns — everything in socket.assigns is available here as @key.
+  No logic in templates — just display. All logic lives in the .ex callbacks.
+--%>
+
+<%!-- ===== Stats Section ===== --%>
+<%!--
+  <.stat_card> is our function component from PropertyComponents.
+  It's auto-imported via html_helpers in property_live_web.ex.
+  Calling it: <.stat_card label="..." value={...} icon="..." />
+--%>
+<section class="mb-8">
+  <h1 class="text-2xl font-bold mb-1">Dashboard</h1>
+  <p class="text-base-content/60 mb-6">Overview of all properties</p>
+
+  <div class="stats stats-horizontal shadow w-full">
+    <.stat_card
+      label="Total Properties"
+      value={@stats.total}
+      icon="hero-building-office-2"
+      color="text-primary"
+    />
+    <.stat_card
+      label="Available"
+      value={@stats.available}
+      icon="hero-check-circle"
+      color="text-success"
+    />
+    <.stat_card
+      label="Pending"
+      value={@stats.pending}
+      icon="hero-clock"
+      color="text-warning"
+    />
+    <.stat_card
+      label="Sold"
+      value={@stats.sold}
+      icon="hero-archive-box"
+      color="text-error"
+    />
+  </div>
+</section>
+
+<%!-- ===== LiveComponent Counter ===== --%>
+<%!--
+  <.live_component> renders a LiveComponent.
+  Required attrs:
+    module — the LiveComponent module
+    id     — unique string id (used by LiveView to track the component DOM)
+
+  Optional attrs passed to update/2:
+    initial — the initial counter value
+    label   — displayed title
+
+  Multiple instances of the same component can exist on one page.
+  Each gets its own state because each has a different `id`.
+--%>
+<section class="mb-8">
+  <h2 class="text-xl font-bold mb-4">LiveComponent Demo</h2>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <.live_component
+      module={PropertyLiveWeb.CounterComponent}
+      id="counter-a"
+      initial={0}
+      label="Counter A"
+    />
+    <.live_component
+      module={PropertyLiveWeb.CounterComponent}
+      id="counter-b"
+      initial={10}
+      label="Counter B (starts at 10)"
+    />
+  </div>
+  <p class="text-xs text-base-content/50 mt-2">
+    These two counters are independent LiveComponents. Each has its own state.
+    Incrementing A does not re-render B.
+  </p>
+</section>
+
+<%!-- ===== Counter Section (phx-click directly on LiveView) ===== --%>
+<%!--
+  phx-click="increment" — when this button is clicked, the browser sends
+  a WebSocket message: {event: "increment", params: {}}.
+  handle_event("increment", ...) on the server receives it.
+
+  Notice: NO JavaScript written by us. Phoenix's JS client handles
+  sending the event. We just declare WHAT event to fire.
+--%>
+<section class="card bg-base-100 border border-base-300 shadow-sm mb-8">
+  <div class="card-body">
+    <h2 class="card-title text-lg">
+      <.icon name="hero-cursor-arrow-rays" class="size-5" />
+      Interactive Counter
+      <span class="text-sm font-normal text-base-content/50 ml-1">
+        — powered by phx-click + handle_event
+      </span>
+    </h2>
+    <p class="text-sm text-base-content/60 mb-4">
+      Click the buttons. Watch the number change without any page reload.
+      Open browser devtools → Network → WS to see the tiny diff messages.
+    </p>
+
+    <div class="flex items-center gap-4">
+      <button
+        phx-click="decrement"
+        class="btn btn-outline btn-square"
+        disabled={@counter == 0}
+      >
+        <.icon name="hero-minus" class="size-4" />
+      </button>
+
+      <%!--
+        @counter — reads the :counter assign from socket.assigns.
+        When handle_event updates this assign, LiveView diffs the template
+        and sends ONLY this changed value over WebSocket. Not the whole page.
+      --%>
+      <span class="text-4xl font-bold w-16 text-center tabular-nums">{@counter}</span>
+
+      <button phx-click="increment" class="btn btn-outline btn-square">
+        <.icon name="hero-plus" class="size-4" />
+      </button>
+
+      <button phx-click="reset_counter" class="btn btn-ghost btn-sm ml-4">
+        Reset
+      </button>
+    </div>
+  </div>
+</section>
+
+<%!-- ===== Featured Properties ===== --%>
+<%!--
+  <.property_card> is our reusable function component.
+  We loop over @featured_properties using :for — a HEEx directive.
+  Each card gets one property struct via property={p}.
+
+  This renders WITHOUT a custom actions slot — so the default
+  "View Details" link inside the component renders automatically.
+--%>
+<section>
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-xl font-bold">Featured Properties</h2>
+    <.link navigate={~p"/properties"} class="btn btn-ghost btn-sm">
+      View all
+      <.icon name="hero-arrow-right-micro" class="size-4" />
+    </.link>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <.property_card :for={p <- @featured_properties} property={p} />
+  </div>
+
+  <%!-- Empty state — shown when @featured_properties is [] --%>
+  <div :if={@featured_properties == []} class="text-center py-12 text-base-content/50">
+    <.icon name="hero-building-office-2" class="size-12 mx-auto mb-2" />
+    <p>No available properties right now.</p>
+  </div>
+</section>
