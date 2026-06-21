@@ -45,7 +45,7 @@ defmodule BdlWeb.Buyer.OnboardingLive do
     if existing_app && existing_app.status in [:pending_review, :approved] do
       {:ok, push_navigate(socket, to: "/dashboard")}
     else
-      upload_opts = [accept: ~w(.pdf .jpg .jpeg .png), max_entries: 5, max_file_size: 25_000_000]
+      upload_opts = [accept: ~w(.pdf .jpg .jpeg .png), max_entries: 5, max_file_size: 25_000_000, auto_upload: true]
 
       socket =
         socket
@@ -1273,7 +1273,10 @@ defmodule BdlWeb.Buyer.OnboardingLive do
     has_doc = fn doc_type ->
       has_existing = Enum.any?(existing_docs, &(&1.document_type == doc_type))
       upload_key = String.to_existing_atom(doc_type)
-      entries = get_in(socket.assigns, [:uploads, upload_key, :entries]) || []
+      entries = case Map.get(socket.assigns.uploads, upload_key) do
+        nil -> []
+        upload -> upload.entries
+      end
       has_existing or length(entries) > 0
     end
 
