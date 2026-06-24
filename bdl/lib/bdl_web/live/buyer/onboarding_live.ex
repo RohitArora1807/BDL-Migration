@@ -90,6 +90,18 @@ defmodule BdlWeb.Buyer.OnboardingLive do
   # ── Step navigation ───────────────────────────────────────────────────────
 
   @impl true
+  def handle_params(%{"step" => "4"}, _uri, socket) do
+    # Always create a fresh SetupIntent when landing on step 4 so the Stripe
+    # card element gets mounted regardless of how the user arrived here
+    # (back-navigation, direct URL, page refresh, or normal flow from step 3).
+    if socket.assigns[:step] != 4 do
+      {:noreply, move_to_step4(socket)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  @impl true
   def handle_params(%{"step" => step}, _uri, socket) do
     step = String.to_integer(step)
     if step >= 1 and step <= @steps and socket.assigns[:step] != step do

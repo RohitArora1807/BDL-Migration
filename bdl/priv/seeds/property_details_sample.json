@@ -1,0 +1,158 @@
+{
+  "id": "prop-001",
+  "title": "441 Kensington Ave",
+  "address": "441 Kensington Ave",
+  "city": "Morgantown",
+  "state": "WV",
+  "zip": "26505",
+  "year_built": 1950,
+  "lot_size": "0.92 acres",
+  "property_type": "residential",
+  "listing_type": "active_auction",
+  "status": "active",
+  "is_featured": true,
+
+  "pricing": {
+    "price": 62200,
+    "starting_bid": 45000,
+    "reserve_price": 58000,
+    "current_bid": 54500,
+    "bid_count": 11,
+    "bid_increment": 500,
+    "buyer_premium_pct": 2.5
+  },
+
+  "basics": {
+    "bedrooms": 2,
+    "bathrooms": 1,
+    "sqft": 672,
+    "description": "Two bedroom one full bath located in Star City, West Virginia. Close to University Avenue with access to entertainment, shopping, dining and public transportation."
+  },
+
+  "bidding_config": {
+    "days_remaining": 9,
+    "bidding_start_at": "2026-06-20T09:00:00Z",
+    "bidding_end_at": "2026-07-04T23:59:00Z",
+    "bidding_duration_days": 14,
+    "allowed_bidding_types": ["active_auction"],
+    "terms": {
+      "important_rules": [
+        "Bids placed in the last 5 minutes extend the sale by 5 minutes",
+        "All bids are binding and cannot be retracted",
+        "Proxy bidding system automatically bids up to your maximum"
+      ],
+      "financing_info": "Cash offers preferred. Financing available with pre-approval required."
+    }
+  },
+
+  "images": {
+    "main_image_url": "https://bidlightning-property-images.s3.us-east-1.amazonaws.com/properties/441+Kensington+Ave/Main.png",
+    "image_urls": [
+      "https://bidlightning-property-images.s3.us-east-1.amazonaws.com/properties/441+Kensington+Ave/Main.png",
+      "https://bidlightning-property-images.s3.us-east-1.amazonaws.com/properties/441+Kensington+Ave/Screen+Shot+2025-10-13+at+4.44.30+PM~2.png",
+      "https://bidlightning-property-images.s3.us-east-1.amazonaws.com/properties/441+Kensington+Ave/Screen+Shot+2025-10-13+at+4.44.47+PM~2.png",
+      "https://bidlightning-property-images.s3.us-east-1.amazonaws.com/properties/441+Kensington+Ave/Screen+Shot+2025-10-13+at+4.44.56+PM~2.png",
+      "https://bidlightning-property-images.s3.us-east-1.amazonaws.com/properties/441+Kensington+Ave/Screen+Shot+2025-10-13+at+4.45.03+PM~2.png"
+    ],
+    "matterport_id": "yawbmgJA7Ab"
+  },
+
+  "interior_features": {
+    "bedrooms_and_bathrooms": {
+      "bedrooms": "2",
+      "bathrooms": "1"
+    },
+    "heating": { "type": "Forced air" },
+    "cooling": { "type": "Central" },
+    "appliances": { "included": "Range / Oven, Refrigerator" },
+    "flooring": "Carpet",
+    "total_livable_area": "672 sqft"
+  },
+
+  "exterior_features": {
+    "parking": {
+      "total_spaces": "2",
+      "features": "Off-street"
+    },
+    "exterior": "Other",
+    "lot_size": "0.92 Acres",
+    "parcel_number": "3117000202820000"
+  },
+
+  "construction": {
+    "home_type": "SingleFamily",
+    "materials": "Metal",
+    "year_built": 1950
+  },
+
+  "community_features": {
+    "region": "Morgantown"
+  },
+
+  "other_amenities": [
+    "Cable TV Ready",
+    "Oven/range",
+    "Balcony",
+    "Window Coverings"
+  ],
+
+  "hoa": {
+    "fee": 450.00,
+    "includes": [
+      "Roof maintenance",
+      "Landscaping security",
+      "Gym access"
+    ]
+  },
+
+  "monthly_breakdown": {
+    "mortgage": 14000,
+    "property_tax": 2500,
+    "insurance": 450,
+    "hoa": 150,
+    "utilities": 400,
+    "total": 17500
+  },
+
+  "lightning_score": {
+    "total": 1000,
+    "breakdown": {
+      "market_value": 250,
+      "location": 250,
+      "condition": 250,
+      "investment_potential": 250
+    },
+    "sheet_url": "https://example.com/docs/lightning-score-sheet.pdf"
+  },
+
+  "inspection_summary": {
+    "description": "Professional inspection completed. Property shows excellent maintenance with minor cosmetic updates recommended.",
+    "hvac": { "severity": "Low", "issues": 1, "cost": "$500" },
+    "plumbing": { "severity": "Low", "issues": 0, "cost": "$0" },
+    "structural": { "severity": "Low", "issues": 0, "cost": "$0" },
+    "cosmetic": { "severity": "Medium", "issues": 3, "cost": "$2,500" },
+    "total_repair_estimate": "$3,000"
+  },
+
+  "title_summary": {
+    "status": "Clear Title Found, Ready for Transfer",
+    "risk_level": "Low Risk",
+    "covenant": {
+      "description": "HOA CC&Rs: Architectural review required for exterior modifications.",
+      "severity": "Low"
+    },
+    "easement": {
+      "description": "Utility Easement: 10-foot public utility easement along the rear lot line.",
+      "severity": "Low"
+    },
+    "liens_judgments": {
+      "description": "No Liens, Judgments, or Unreleased Mortgages Found."
+    }
+  },
+
+  "documents": {
+    "deed_document_url": null,
+    "tax_bill_document_url": null,
+    "mortgage_statement_url": null
+  }
+}

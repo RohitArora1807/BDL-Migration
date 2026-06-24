@@ -43,4 +43,31 @@ defmodule Bdl.Emails do
     — The BidLightning Team
     """)
   end
+
+  def property_inquiry(inquiry) do
+    {_name, to_email} = from()
+
+    new()
+    |> to(to_email)
+    |> from(from())
+    |> reply_to(inquiry.email)
+    |> subject("New Property Listing Inquiry — #{inquiry.full_name}")
+    |> text_body("""
+    New listing inquiry submitted via BidLightning.
+
+    ────────────────────────────────
+    Name:           #{inquiry.full_name}
+    Email:          #{inquiry.email}
+    Phone:          #{inquiry.phone}
+    Property Type:  #{inquiry.property_type}
+    ────────────────────────────────
+
+    #{if inquiry.additional_info && inquiry.additional_info != "", do: "Notes:\n#{inquiry.additional_info}\n\n", else: ""}
+    Submitted: #{DateTime.utc_now() |> Calendar.strftime("%B %d, %Y at %H:%M UTC")}
+
+    Reply directly to this email to contact the seller.
+
+    — BidLightning
+    """)
+  end
 end

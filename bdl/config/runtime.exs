@@ -36,6 +36,15 @@ if File.exists?(".env") do
   end)
 end
 
+# Re-apply Stripe config now that .env vars are in the environment.
+# dev.exs reads these via System.get_env before .env is loaded, so the
+# values it captures are always "". Overriding here ensures the correct
+# keys are available to Application.get_env/3 at runtime.
+config :stripity_stripe,
+  api_key: System.get_env("STRIPE_SECRET_KEY", ""),
+  publishable_key: System.get_env("STRIPE_PUBLISHABLE_KEY", ""),
+  webhook_signing_secret: System.get_env("STRIPE_WEBHOOK_SECRET", "")
+
 postmark_api_key =
   System.get_env("POSTMARK_API_KEY") ||
     raise """

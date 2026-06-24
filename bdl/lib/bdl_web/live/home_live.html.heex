@@ -28,7 +28,7 @@
     <div class="flex gap-2 pt-1">
       <button
         type="button"
-        onclick="document.getElementById('properties').scrollIntoView({behavior:'smooth'})"
+        onclick="window.location.href='/properties'"
         class="flex-1 bg-[#FFD20A] text-[#191c1e] py-2.5 px-4 rounded-xl font-bold text-xs shadow-sm active:scale-95 transition-transform"
       >
         Buy Properties
@@ -75,7 +75,7 @@
       <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-2">
         <button
           type="button"
-          onclick="document.getElementById('properties').scrollIntoView({behavior:'smooth'})"
+          onclick="window.location.href='/properties'"
           class="bg-[#FFD20A] text-[#191c1e] hover:bg-[#E6BD09] transition-colors w-full sm:w-auto px-8 py-3.5 rounded-lg font-bold"
         >
           Buy Properties
@@ -100,59 +100,101 @@
 </section>
 
 <%!-- ── PROPERTY LISTINGS — MOBILE ── --%>
-<section id="properties" class="px-4 md:hidden pb-8 overflow-x-hidden bg-[#F2F1ED]">
-  <div class="pt-4 mb-3">
-    <h2 class="text-lg font-bold text-gray-900">Listings</h2>
-  </div>
+<section id="properties" class="md:hidden bg-[#F2F1ED]">
 
-  <%!-- Tab nav — underline style --%>
-  <div class="flex border-b border-gray-200 mb-4 overflow-x-auto gap-5">
-    <%= for tab <- @mobile_tabs do %>
-      <button
-        phx-click="set_tab"
-        phx-value-tab={tab.id}
-        class={["pb-2 text-[12px] font-bold whitespace-nowrap transition-colors",
-                if(@active_tab == tab.id,
-                  do: "border-b-2 border-[#FFD20A] text-gray-900",
-                  else: "text-gray-500")]}
-      >
-        {tab.label}
-      </button>
+  <%!-- Featured Properties --%>
+  <div class="px-4 pt-6 pb-4">
+    <h2 class="text-lg font-bold text-gray-900 mb-1">Featured Properties</h2>
+    <p class="text-xs text-gray-600 mb-5">Handpicked active listings on the platform.</p>
+
+    <% featured_proxy = Enum.filter(@properties, &(&1.is_featured && &1.listing_type == "proxy")) %>
+    <% featured_flex = Enum.filter(@properties, &(&1.is_featured && &1.listing_type == "flex_bid")) %>
+
+    <%= if length(featured_proxy) > 0 do %>
+      <div class="mb-6">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-1.5 h-1.5 rounded-full bg-[#FFD20A]"></div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-gray-600">Standard Bidding (Proxy)</span>
+        </div>
+        <div class="grid grid-cols-1 gap-4">
+          <%= for {p, i} <- Enum.with_index(featured_proxy) do %>
+            <.property_card property={p} countdown={@countdowns[p.id]} priority={i == 0} />
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <%= if length(featured_flex) > 0 do %>
+      <div class="mb-2">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-1.5 h-1.5 rounded-full bg-[#FFD20A]"></div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-gray-600">Flex Bidding</span>
+        </div>
+        <div class="grid grid-cols-1 gap-4">
+          <%= for {p, i} <- Enum.with_index(featured_flex) do %>
+            <.property_card property={p} countdown={@countdowns[p.id]} priority={i == 0} />
+          <% end %>
+        </div>
+      </div>
     <% end %>
   </div>
 
-  <%!-- Carousel / empty state --%>
-  <div class="py-10 text-center text-sm text-gray-400">
-    No properties available in this category.
-  </div>
+
 </section>
 
 <%!-- ── PROPERTY LISTINGS — DESKTOP ── --%>
 <section class="hidden md:block py-16 sm:py-20 md:py-24 bg-[#F2F1ED]">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="text-center mb-8">
-      <h2 class="text-2xl sm:text-3xl md:text-4xl xl:text-5xl 2xl:text-7xl text-[#181F27] mb-4 leading-tight font-bold">
-        Discover Properties
-      </h2>
-      <p class="text-lg text-[#303E4E] font-medium">Browse active auctions, flex bids, recently sold, and upcoming listings.</p>
-      <p class="text-xl sm:text-2xl font-bold text-[#303E4E] mb-0 mt-2">Strike Now!</p>
+
+    <%!-- Featured Properties --%>
+    <div class="mb-16">
+      <div class="text-center mb-10">
+        <h2 class="text-2xl sm:text-3xl md:text-4xl xl:text-5xl text-[#181F27] mb-3 leading-tight font-bold">
+          Featured Properties
+        </h2>
+        <p class="text-lg text-[#303E4E] font-medium">Handpicked active listings on the platform.</p>
+      </div>
+
+      <% featured_proxy = Enum.filter(@properties, &(&1.is_featured && &1.listing_type == "proxy")) %>
+      <% featured_flex = Enum.filter(@properties, &(&1.is_featured && &1.listing_type == "flex_bid")) %>
+
+      <%= if length(featured_proxy) > 0 do %>
+        <div class="mb-10">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="w-2 h-2 rounded-full bg-[#FFD20A]"></div>
+            <h3 class="text-sm font-bold uppercase tracking-widest text-gray-600">Standard Bidding (Proxy)</h3>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <%= for {p, i} <- Enum.with_index(featured_proxy) do %>
+              <.property_card property={p} countdown={@countdowns[p.id]} priority={i == 0} />
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <%= if length(featured_flex) > 0 do %>
+        <div>
+          <div class="flex items-center gap-3 mb-5">
+            <div class="w-2 h-2 rounded-full bg-[#FFD20A]"></div>
+            <h3 class="text-sm font-bold uppercase tracking-widest text-gray-600">Flex Bidding</h3>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <%= for {p, i} <- Enum.with_index(featured_flex) do %>
+              <.property_card property={p} countdown={@countdowns[p.id]} priority={i == 0} />
+            <% end %>
+          </div>
+        </div>
+      <% end %>
     </div>
 
-    <%!-- Empty state for Day 1 — property sections will load here on Day 3 --%>
-    <div class="py-16 text-center text-gray-400">
-      <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-          d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
-      </svg>
-      <p class="font-medium text-gray-400">Properties coming soon — check back shortly.</p>
-    </div>
   </div>
 </section>
 
 <%!-- ── ABOUT / BDL FRAMEWORK ── --%>
+<div id="about">
 
 <%!-- Mobile: Single parent accordion --%>
-<section id="about" class="px-4 py-8 md:hidden bg-[#FAFAFA]">
+<section class="px-4 py-8 md:hidden bg-[#FAFAFA]">
   <div class="bg-white border border-gray-200 rounded-3xl overflow-hidden shadow-sm">
     <button
       phx-click="toggle_framework"
@@ -183,7 +225,7 @@
             <%!-- Content --%>
             <div class="flex-1 pt-0.5 pb-6">
               <h4 class="font-bold text-[15px] text-gray-900">{item.title}</h4>
-              <p class="text-sm text-gray-500 mt-1 leading-relaxed">{item.description}</p>
+              <p class="text-sm text-gray-600 mt-1 leading-relaxed">{item.description}</p>
             </div>
           </div>
         <% end %>
@@ -193,7 +235,7 @@
 </section>
 
 <%!-- Desktop: 3-card grid, LEFT-aligned heading --%>
-<section id="about" class="hidden md:block py-16 sm:py-20 md:py-24 bg-[#FAFAFA]">
+<section class="hidden md:block py-16 sm:py-20 md:py-24 bg-[#FAFAFA]">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="text-left mb-8 xl:mb-12">
       <span class="inline-block bg-[#FFD20A] text-[#181F27] text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-4">
@@ -237,6 +279,8 @@
   </div>
 </section>
 
+</div><%!-- /#about --%>
+
 <%!-- ── LIST PROPERTY ── --%>
 <section id="list-property" class="bg-[#F2F1ED]">
 
@@ -263,7 +307,7 @@
       <h2 class="font-bold text-lg text-gray-900 mb-3 max-w-[260px]">
         Ready to experience the evolution of real estate?
       </h2>
-      <p class="text-sm text-gray-500 mb-6 px-2 leading-relaxed">
+      <p class="text-sm text-gray-600 mb-6 px-2 leading-relaxed">
         Join hundreds of successful sellers who have discovered the power of the 30/30/30 framework.
       </p>
 
@@ -284,7 +328,7 @@
           <div class="w-5 h-5 rounded-full border-2 border-white bg-slate-400"></div>
           <div class="w-5 h-5 rounded-full border-2 border-white bg-slate-500"></div>
         </div>
-        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Trusted by 500+ Sellers</p>
+        <p class="text-[10px] font-bold uppercase tracking-wide text-gray-600">Trusted by 500+ Sellers</p>
       </div>
     </div>
   </div>
@@ -299,7 +343,7 @@
         <h2 class="text-2xl sm:text-3xl md:text-4xl xl:text-4xl text-[#181F27] font-bold mb-3">
           List Your Property
         </h2>
-        <p class="text-gray-500 font-medium">Fill in the form below and our team will reach out within 24 hours.</p>
+        <p class="text-gray-600 font-medium">Fill in the form below and our team will reach out within 24 hours.</p>
       </div>
 
       <%= if @form_submitted do %>

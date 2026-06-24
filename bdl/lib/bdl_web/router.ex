@@ -8,7 +8,11 @@ defmodule BdlWeb.Router do
     plug :fetch_live_flash
     plug :put_root_layout, html: {BdlWeb.Layouts, :root}
     plug :protect_from_forgery
-    plug :put_secure_browser_headers
+    plug :put_secure_browser_headers, %{
+      "cross-origin-opener-policy" => "same-origin-allow-popups",
+      "cross-origin-embedder-policy" => "unsafe-none",
+      "referrer-policy" => "strict-origin-when-cross-origin"
+    }
     plug BdlWeb.Plugs.RememberMe
   end
 
@@ -22,6 +26,8 @@ defmodule BdlWeb.Router do
     # Public routes — loads current_user if session exists, doesn't block
     live_session :public, on_mount: [{BdlWeb.LiveAuth, :mount_current_user}] do
       live "/", HomeLive
+      live "/properties", Properties.IndexLive
+      live "/properties/:id", Properties.ShowLive
     end
 
     # Guest-only routes — redirects to / if already logged in
@@ -37,6 +43,7 @@ defmodule BdlWeb.Router do
       live "/profile", Buyer.ProfileLive
       live "/become-a-buyer", Buyer.OnboardingLive
       live "/become-a-buyer/:step", Buyer.OnboardingLive
+      live "/become-a-seller", Seller.OnboardingLive
     end
 
     # Admin-only routes

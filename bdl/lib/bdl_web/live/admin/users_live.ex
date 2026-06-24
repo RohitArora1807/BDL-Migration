@@ -18,27 +18,19 @@ defmodule BdlWeb.Admin.UsersLive do
   def mount(_params, _session, socket) do
     {users, applications} = load_data()
     pending_map = Map.new(applications, fn app -> {app.user_id, app} end)
+    pending_count = Enum.count(applications, &(&1.status == :pending_review))
 
     {:ok,
      assign(socket,
        page_title: "User Management",
        users: users,
        pending_map: pending_map,
+       pending_count: pending_count,
        saving: nil,
-       approving: nil,
-       rejecting: nil,
        roles: @roles,
-       tab: "users",
        flash_msg: nil,
        flash_type: nil
      )}
-  end
-
-  # ── Tab ───────────────────────────────────────────────────────────────────
-
-  @impl true
-  def handle_event("switch_tab", %{"tab" => tab}, socket) do
-    {:noreply, assign(socket, tab: tab, flash_msg: nil)}
   end
 
   # ── Role management ───────────────────────────────────────────────────────
@@ -76,78 +68,10 @@ defmodule BdlWeb.Admin.UsersLive do
     end
   end
 
-  # ── Application approve / reject ──────────────────────────────────────────
-
-  @impl true
-  def handle_event("approve_application", %{"app-id" => app_id}, socket) do
-    socket = assign(socket, approving: app_id, flash_msg: nil)
-
-    with {:ok, app} <- Ash.get(BuyerApplication, app_id, authorize?: false),
-         {:ok, _} <- app |> Ash.Changeset.for_update(:approve, %{}) |> Ash.update(authorize?: false),
-         {:ok, user} <- Ash.get(User, app.user_id, authorize?: false),
-         {:ok, _} <- user |> Ash.Changeset.for_update(:update_role, %{role: :buyer}) |> Ash.update(authorize?: false) do
-      {users, applications} = load_data()
-      pending_map = Map.new(applications, fn a -> {a.user_id, a} end)
-      pending_roles = Map.new(users, fn u -> {u.id, to_string(u.role)} end)
-
-      {:noreply,
-       assign(socket,
-         users: users,
-         pending_map: pending_map,
-         pending_roles: pending_roles,
-         approving: nil,
-         flash_msg: "Application approved — user is now a Buyer.",
-         flash_type: :success
-       )}
-    else
-      _ ->
-        {:noreply, assign(socket, approving: nil, flash_msg: "Failed to approve application.", flash_type: :error)}
-    end
-  end
-
-  @impl true
-  def handle_event("reject_application", %{"app-id" => app_id}, socket) do
-    socket = assign(socket, rejecting: app_id, flash_msg: nil)
-
-    case Ash.get(BuyerApplication, app_id, authorize?: false) do
-      {:ok, app} ->
-        case app |> Ash.Changeset.for_update(:reject, %{}) |> Ash.update(authorize?: false) do
-          {:ok, _} ->
-            {users, applications} = load_data()
-            pending_map = Map.new(applications, fn a -> {a.user_id, a} end)
-            pending_roles = Map.new(users, fn u -> {u.id, to_string(u.role)} end)
-
-            {:noreply,
-             assign(socket,
-               users: users,
-               pending_map: pending_map,
-               pending_roles: pending_roles,
-               rejecting: nil,
-               flash_msg: "Application rejected.",
-               flash_type: :success
-             )}
-
-          {:error, _} ->
-            {:noreply, assign(socket, rejecting: nil, flash_msg: "Failed to reject.", flash_type: :error)}
-        end
-
-      {:error, _} ->
-        {:noreply, assign(socket, rejecting: nil, flash_msg: "Application not found.", flash_type: :error)}
-    end
-  end
-
   # ── Render ────────────────────────────────────────────────────────────────
 
   @impl true
   def render(assigns) do
-    assigns =
-      assign(assigns, :pending_apps,
-        assigns.users
-        |> Enum.map(fn u -> assigns.pending_map[u.id] end)
-        |> Enum.reject(&is_nil/1)
-        |> Enum.filter(&(&1.status == :pending_review))
-      )
-
     ~H"""
     <div class="min-h-screen bg-[#FAFAFA]">
 
@@ -156,7 +80,7 @@ defmodule BdlWeb.Admin.UsersLive do
         <div class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
           <div>
             <h1 class="text-xl font-bold text-white">User Management</h1>
-            <p class="text-sm text-gray-300 mt-0.5">Manage roles and buyer applications</p>
+            <p class="text-sm text-gray-300 mt-0.5">Manage roles and permissions</p>
           </div>
           <.link navigate="/admin" class="text-sm text-gray-400 hover:text-white transition-colors flex items-center gap-1">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -182,24 +106,22 @@ defmodule BdlWeb.Admin.UsersLive do
           {@flash_msg}
         </div>
 
-        <%!-- Tabs --%>
-        <div class="flex gap-1 mb-6 border-b border-gray-200">
-          <button phx-click="switch_tab" phx-value-tab="users" class={tab_class(@tab == "users")}>
-            All Users
-            <span class="ml-2 px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600 font-semibold">
-              {length(@users)}
-            </span>
-          </button>
-          <button phx-click="switch_tab" phx-value-tab="applications" class={tab_class(@tab == "applications")}>
-            Pending Applications
-            <span :if={length(@pending_apps) > 0} class="ml-2 px-2 py-0.5 text-xs rounded-full bg-orange-100 text-orange-700 font-semibold">
-              {length(@pending_apps)}
-            </span>
-          </button>
-        </div>
+        <%!-- Pending applications banner --%>
+        <.link :if={@pending_count > 0} navigate="/admin/buyers"
+          class="flex items-center justify-between mb-6 px-4 py-3 bg-orange-50 border border-orange-200 rounded-xl hover:bg-orange-100 transition-colors">
+          <div class="flex items-center gap-2 text-orange-800 text-sm font-medium">
+            <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+            </svg>
+            {@pending_count} buyer {if @pending_count == 1, do: "application", else: "applications"} awaiting document review
+          </div>
+          <span class="text-orange-700 text-sm font-semibold flex items-center gap-1">
+            Review →
+          </span>
+        </.link>
 
-        <%!-- ── TAB: ALL USERS ── --%>
-        <div :if={@tab == "users"}>
+        <%!-- ALL USERS TABLE --%>
+        <div>
           <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="overflow-x-auto">
               <table class="min-w-full">
@@ -286,109 +208,6 @@ defmodule BdlWeb.Admin.UsersLive do
           </div>
         </div>
 
-        <%!-- ── TAB: PENDING APPLICATIONS ── --%>
-        <div :if={@tab == "applications"}>
-          <%= if @pending_apps == [] do %>
-            <div class="bg-white rounded-xl border border-gray-100 p-12 text-center">
-              <svg class="w-12 h-12 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <p class="text-gray-500 font-medium">No pending applications</p>
-              <p class="text-gray-400 text-sm mt-1">Buyer applications awaiting review will appear here</p>
-            </div>
-          <% else %>
-            <div class="space-y-4">
-              <%= for app <- @pending_apps do %>
-                <% user = Enum.find(@users, &(&1.id == app.user_id)) %>
-                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                  <div class="flex items-start justify-between">
-                    <div class="flex-1">
-                      <div class="flex items-center gap-3 mb-4">
-                        <div class="w-10 h-10 rounded-full bg-[#FFD20A] flex items-center justify-center font-bold text-[#181F27] text-sm shrink-0">
-                          {String.first(user.first_name)}{String.first(user.last_name)}
-                        </div>
-                        <div>
-                          <p class="font-semibold text-gray-900">{user.first_name} {user.last_name}</p>
-                          <p class="text-sm text-gray-500">{user.email}</p>
-                        </div>
-                        <span class="ml-1 px-2.5 py-1 text-xs rounded-full bg-orange-100 text-orange-700 font-semibold">
-                          Pending Review
-                        </span>
-                      </div>
-
-                      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                        <div>
-                          <p class="text-gray-400 text-xs uppercase font-semibold mb-0.5">Employment</p>
-                          <p class="text-gray-800">{app.employment_status || "—"}</p>
-                        </div>
-                        <div>
-                          <p class="text-gray-400 text-xs uppercase font-semibold mb-0.5">Annual Income</p>
-                          <p class="text-gray-800">
-                            {if app.annual_income, do: "$#{app.annual_income}", else: "—"}
-                          </p>
-                        </div>
-                        <div>
-                          <p class="text-gray-400 text-xs uppercase font-semibold mb-0.5">Verification</p>
-                          <p class="text-gray-800">{app.verification_level || "—"}</p>
-                        </div>
-                        <div>
-                          <p class="text-gray-400 text-xs uppercase font-semibold mb-0.5">Location</p>
-                          <p class="text-gray-800">
-                            {[app.city, app.state, app.country]
-                             |> Enum.reject(&is_nil/1)
-                             |> Enum.join(", ")
-                             |> then(&(if &1 == "", do: "—", else: &1))}
-                          </p>
-                        </div>
-                      </div>
-
-                      <p :if={app.submitted_at} class="text-xs text-gray-400 mt-3">
-                        Submitted: {Calendar.strftime(app.submitted_at, "%b %d, %Y")}
-                      </p>
-                    </div>
-
-                    <div class="flex flex-col gap-2 ml-6 shrink-0">
-                      <button
-                        phx-click="approve_application"
-                        phx-value-app-id={app.id}
-                        disabled={@approving == app.id || @rejecting == app.id}
-                        class="px-5 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center gap-1.5"
-                      >
-                        <%= if @approving == app.id do %>
-                          <svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                          </svg>
-                          Approving…
-                        <% else %>
-                          ✓ Approve
-                        <% end %>
-                      </button>
-                      <button
-                        phx-click="reject_application"
-                        phx-value-app-id={app.id}
-                        disabled={@approving == app.id || @rejecting == app.id}
-                        class="px-5 py-2 border-2 border-red-300 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center gap-1.5"
-                      >
-                        <%= if @rejecting == app.id do %>
-                          <svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                          </svg>
-                          Rejecting…
-                        <% else %>
-                          ✕ Reject
-                        <% end %>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              <% end %>
-            </div>
-          <% end %>
-        </div>
-
       </div>
     </div>
     """
@@ -400,13 +219,6 @@ defmodule BdlWeb.Admin.UsersLive do
     users = Ash.read!(User, authorize?: false)
     applications = Ash.read!(BuyerApplication, authorize?: false)
     {users, applications}
-  end
-
-  defp tab_class(active) do
-    base = "px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors -mb-px"
-    if active,
-      do: "#{base} border-[#181F27] text-[#181F27]",
-      else: "#{base} border-transparent text-gray-500 hover:text-gray-700"
   end
 
   defp role_badge(role) do
@@ -429,5 +241,4 @@ defmodule BdlWeb.Admin.UsersLive do
   defp app_badge(:pending_review), do: "px-2 py-0.5 text-xs rounded-full bg-orange-100 text-orange-700 font-medium"
   defp app_badge(:approved),       do: "px-2 py-0.5 text-xs rounded-full bg-green-100 text-green-700 font-medium"
   defp app_badge(:rejected),       do: "px-2 py-0.5 text-xs rounded-full bg-red-100 text-red-700 font-medium"
-  defp app_badge(_),               do: "px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600 font-medium"
 end

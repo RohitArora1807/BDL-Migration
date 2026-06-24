@@ -106,6 +106,7 @@
             <input
               type="email"
               name="email"
+              autocomplete="email"
               value={@login_params["email"] || ""}
               phx-debounce="blur"
               placeholder="your@email.com"
@@ -130,6 +131,7 @@
             <input
               type="password"
               name="password"
+              autocomplete="current-password"
               value={@login_params["password"] || ""}
               phx-debounce="blur"
               placeholder="Enter your password"
@@ -147,7 +149,7 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <input type="checkbox" id="remember_me" name="remember_me" class="accent-[#FFD20A] w-4 h-4" />
+            <input type="checkbox" id="remember_me" name="remember_me" class="w-4 h-4 cursor-pointer" />
             <label for="remember_me" class="text-xs text-[#303E4E]">Remember me</label>
           </div>
 

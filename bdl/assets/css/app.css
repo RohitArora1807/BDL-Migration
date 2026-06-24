@@ -118,3 +118,45 @@
 html {
   scroll-behavior: smooth;
 }
+
+/* Override browser autofill background color (Chrome/Edge inject a blue-gray bg) */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+input[type="password"]:-webkit-autofill,
+input[type="password"]:-webkit-autofill:hover,
+input[type="password"]:-webkit-autofill:focus,
+input[type="password"]:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
+  box-shadow: 0 0 0px 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #111827 !important;
+  caret-color: #111827;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Firefox autofill (uses :autofill, not :-webkit-autofill) */
+input:autofill,
+input[type="password"]:autofill {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  box-shadow: 0 0 0px 1000px #ffffff inset !important;
+}
+
+/* Force checkboxes to render in light mode — prevents dark theme from inverting colors */
+input[type="checkbox"] {
+  color-scheme: light;
+  accent-color: #FFD20A;
+}
+
+/* Force select dropdowns to white background + dark text regardless of daisyUI theme */
+select {
+  color-scheme: light;
+  background-color: #ffffff !important;
+  color: #111827 !important;
+}
+
+select option {
+  background-color: #ffffff;
+  color: #111827;
+}

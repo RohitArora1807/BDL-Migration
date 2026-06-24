@@ -1,15 +1,9 @@
 defmodule BdlWeb.HomeLive do
   use BdlWeb, :live_view
+  import BdlWeb.PropertyComponents
   require Logger
 
   @typewriter_words ["Property", "Financial", "Value", "Opportunity", "Investment"]
-
-  @mobile_tabs [
-    %{id: "active", label: "Active"},
-    %{id: "flex", label: "Flex Bid"},
-    %{id: "traditional", label: "Traditional"},
-    %{id: "sold", label: "Sold"}
-  ]
 
   @about_items [
     %{
@@ -36,6 +30,9 @@ defmodule BdlWeb.HomeLive do
   def mount(_params, _session, socket) do
     start = System.monotonic_time(:millisecond)
 
+    properties = load_properties()
+    if connected?(socket), do: :timer.send_interval(1000, self(), :tick)
+
     socket =
       assign(socket,
        page_title: "Bid Lightning — The Evolution of Real Estate",
@@ -45,9 +42,9 @@ defmodule BdlWeb.HomeLive do
        hero_prefix: "The Evolution of",
        hero_suffix: "Exchange",
        typewriter_words: Jason.encode!(@typewriter_words),
-       # Properties tabs
-       mobile_tabs: @mobile_tabs,
-       active_tab: "active",
+       # Properties
+       properties: properties,
+       countdowns: compute_countdowns(properties),
        # About / Framework
        about_items: @about_items,
        framework_open: true,
@@ -65,8 +62,8 @@ defmodule BdlWeb.HomeLive do
   end
 
   @impl true
-  def handle_event("set_tab", %{"tab" => tab}, socket) do
-    {:noreply, assign(socket, active_tab: tab)}
+  def handle_info(:tick, socket) do
+    {:noreply, assign(socket, countdowns: compute_countdowns(socket.assigns.properties))}
   end
 
   @impl true
@@ -89,16 +86,47 @@ defmodule BdlWeb.HomeLive do
     errors = validate_form(params)
 
     if map_size(errors) == 0 do
-      # Day 5: Ash.create(Bdl.Properties.PropertyMessage, attrs)
-      {:noreply,
-       assign(socket,
-         form_submitted: true,
-         sheet_open: false,
-         form: empty_form(),
-         form_errors: %{}
-       )}
+      attrs = %{
+        full_name: params["full_name"],
+        email: params["email"],
+        phone: params["phone"],
+        property_type: params["property_type"],
+        additional_info: params["additional_info"]
+      }
+
+      case Ash.create(Bdl.Properties.PropertyInquiry, attrs, action: :submit) do
+        {:ok, inquiry} ->
+          Task.start(fn -> send_inquiry_email(inquiry) end)
+
+          {:noreply,
+           assign(socket,
+             form_submitted: true,
+             sheet_open: false,
+             form: empty_form(),
+             form_errors: %{}
+           )}
+
+        {:error, error} ->
+          Logger.error("[HomeLive] PropertyInquiry create failed: #{inspect(error)}")
+
+          {:noreply,
+           assign(socket,
+             form_errors: %{"base" => "Something went wrong. Please try again."}
+           )}
+      end
     else
       {:noreply, assign(socket, form: params, form_errors: errors)}
+    end
+  end
+
+  defp send_inquiry_email(inquiry) do
+    case Bdl.Emails.property_inquiry(inquiry) |> Bdl.Mailer.deliver() do
+      {:ok, _} ->
+        Ash.update!(inquiry, %{}, action: :mark_email_sent)
+
+      {:error, reason} ->
+        Logger.error("[HomeLive] Postmark delivery failed: #{inspect(reason)}")
+        Ash.update!(inquiry, %{email_error: inspect(reason)}, action: :mark_email_failed)
     end
   end
 
@@ -200,6 +228,10 @@ defmodule BdlWeb.HomeLive do
         >{@form["additional_info"]}</textarea>
       </div>
 
+      <%= if error = @errors["base"] do %>
+        <p class="text-red-500 text-sm text-center">{error}</p>
+      <% end %>
+
       <button
         type="submit"
         class="w-full bg-[#FFD20A] text-[#191c1e] py-3.5 rounded-xl font-bold text-sm
@@ -208,7 +240,7 @@ defmodule BdlWeb.HomeLive do
         Submit Request →
       </button>
 
-      <p class="text-center text-gray-400 text-xs">
+      <p class="text-center text-gray-600 text-xs">
         By submitting, you agree to be contacted by Bid Lightning
       </p>
     </form>
@@ -234,4 +266,43 @@ defmodule BdlWeb.HomeLive do
   defp empty_form do
     %{"full_name" => "", "email" => "", "phone" => "", "property_type" => "", "additional_info" => ""}
   end
+
+  defp load_properties do
+    Ash.read!(Bdl.Properties.Property, action: :featured)
+  end
+
+  defp compute_countdowns(properties) do
+    properties
+    |> Enum.filter(& &1.bidding_end_at)
+    |> Map.new(fn p -> {p.id, countdown_from_iso(p.bidding_end_at)} end)
+  end
+
+  defp countdown_from_iso(%DateTime{} = end_at), do: compute_diff(end_at)
+
+  defp countdown_from_iso(end_at_str) when is_binary(end_at_str) do
+    case DateTime.from_iso8601(end_at_str) do
+      {:ok, end_at, _} -> compute_diff(end_at)
+      _ -> nil
+    end
+  end
+
+  defp countdown_from_iso(_), do: nil
+
+  defp compute_diff(end_at) do
+    diff = DateTime.diff(end_at, DateTime.utc_now(), :second)
+
+    if diff <= 0 do
+      %{days: 0, hours: 0, minutes: 0, seconds: 0, expired: true}
+    else
+      %{
+        days: div(diff, 86_400),
+        hours: div(rem(diff, 86_400), 3_600),
+        minutes: div(rem(diff, 3_600), 60),
+        seconds: rem(diff, 60),
+        expired: false
+      }
+    end
+  end
+
+
 end

@@ -67,8 +67,14 @@ Hooks.Typewriter = {
       this.el.textContent = displayed
       tid = setTimeout(tick, isDeleting ? DELETE_SPEED : TYPE_SPEED)
     }
-    tick()
-    this._tid = tid
+
+    // Defer start until browser is idle so it doesn't compete with LCP
+    const start = () => tick()
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(start, { timeout: 500 })
+    } else {
+      setTimeout(start, 100)
+    }
   },
   destroyed() { if (this._tid) clearTimeout(this._tid) }
 }

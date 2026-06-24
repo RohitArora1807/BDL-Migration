@@ -73,6 +73,13 @@ defmodule Bdl.Accounts.User do
 
     attribute :avatar_url, :string, allow_nil?: true, public?: true
 
+    attribute :address_line1, :string, allow_nil?: true, public?: true
+    attribute :address_line2, :string, allow_nil?: true, public?: true
+    attribute :city, :string, allow_nil?: true, public?: true
+    attribute :state, :string, allow_nil?: true, public?: true
+    attribute :zip_code, :string, allow_nil?: true, public?: true
+    attribute :country, :string, allow_nil?: true, public?: true, default: "US"
+
     timestamps()
   end
 
@@ -190,6 +197,11 @@ defmodule Bdl.Accounts.User do
     update :update_role do
       accept [:role]
       require_atomic? false
+    end
+
+    update :update_address do
+      require_atomic? false
+      accept [:address_line1, :address_line2, :city, :state, :zip_code, :country]
     end
 
     update :reset_password do
