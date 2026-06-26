@@ -36,6 +36,9 @@ if File.exists?(".env") do
   end)
 end
 
+config :bdl, mapbox_token: System.get_env("MAPBOX_TOKEN", "")
+config :bdl, cdn_url: System.get_env("BDL_CDN_URL")
+
 # Re-apply Stripe config now that .env vars are in the environment.
 # dev.exs reads these via System.get_env before .env is loaded, so the
 # values it captures are always "". Overriding here ensures the correct

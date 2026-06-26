@@ -1,0 +1,285 @@
+<div class="max-w-5xl mx-auto px-4 pt-24 pb-8">
+
+  <%!-- Back --%>
+  <.link navigate="/admin/properties" class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#181F27] mb-6">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    All Properties
+  </.link>
+
+  <%!-- Flash --%>
+  <%= if @flash_msg do %>
+    <div class={"mb-6 px-4 py-3 rounded-xl text-sm font-medium #{if @flash_type == :ok, do: "bg-green-50 text-green-700 border border-green-200", else: "bg-red-50 text-red-700 border border-red-200"}"}>
+      <%= @flash_msg %>
+    </div>
+  <% end %>
+
+  <%!-- Header --%>
+  <div class="flex items-start justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-[#181F27]"><%= @property.title %></h1>
+      <p class="text-gray-500 text-sm mt-0.5"><%= @property.address %>, <%= @property.city %>, <%= @property.state %> <%= @property.zip %></p>
+    </div>
+    <span class={"px-3 py-1 rounded-full text-xs font-semibold #{case @property.status do
+      "pending_review"       -> "bg-yellow-100 text-yellow-800"
+      "inspection_scheduled" -> "bg-blue-100 text-blue-800"
+      "inspection_completed" -> "bg-purple-100 text-purple-800"
+      "active"               -> "bg-green-100 text-green-800"
+      "rejected"             -> "bg-red-100 text-red-800"
+      _                      -> "bg-gray-100 text-gray-600"
+    end}"}>
+      <%= String.replace(@property.status || "", "_", " ") |> String.capitalize() %>
+    </span>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <%!-- Left col — property summary --%>
+    <div class="lg:col-span-2 space-y-5 min-w-0">
+
+      <%!-- Key facts --%>
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4">Property Details</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+          <div class="bg-gray-50 rounded-xl p-3">
+            <p class="text-xs text-gray-400">Beds</p>
+            <p class="text-lg font-bold text-[#181F27]"><%= @property.beds %></p>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3">
+            <p class="text-xs text-gray-400">Baths</p>
+            <p class="text-lg font-bold text-[#181F27]"><%= @property.baths %></p>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3">
+            <p class="text-xs text-gray-400">Sqft</p>
+            <p class="text-lg font-bold text-[#181F27]"><%= @property.sqft %></p>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3">
+            <p class="text-xs text-gray-400">Year Built</p>
+            <p class="text-lg font-bold text-[#181F27]"><%= @property.year_built || "—" %></p>
+          </div>
+        </div>
+        <%= if @property.description not in [nil, ""] do %>
+          <div class="mt-4 pt-4 border-t border-gray-100">
+            <p class="text-xs text-gray-400 mb-1">Description</p>
+            <p class="text-sm text-gray-600 whitespace-pre-wrap break-words overflow-hidden"><%= @property.description %></p>
+          </div>
+        <% end %>
+      </div>
+
+      <%!-- Documents --%>
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4">Documents</h2>
+        <div class="space-y-2">
+          <%= if deed_url(@property) do %>
+            <a href={deed_url(@property)} target="_blank" class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group">
+              <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span class="text-sm font-medium text-gray-700 group-hover:text-[#181F27]">Deed Document</span>
+              <svg class="w-4 h-4 text-gray-300 ml-auto group-hover:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+          <% else %>
+            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl opacity-40">
+              <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span class="text-sm text-gray-500">Deed Document — not uploaded</span>
+            </div>
+          <% end %>
+
+          <%= if tax_url(@property) do %>
+            <a href={tax_url(@property)} target="_blank" class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group">
+              <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span class="text-sm font-medium text-gray-700 group-hover:text-[#181F27]">Tax Bill</span>
+              <svg class="w-4 h-4 text-gray-300 ml-auto group-hover:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+          <% else %>
+            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl opacity-40">
+              <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span class="text-sm text-gray-500">Tax Bill — not uploaded</span>
+            </div>
+          <% end %>
+
+          <%= if mortgage_url(@property) do %>
+            <a href={mortgage_url(@property)} target="_blank" class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group">
+              <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span class="text-sm font-medium text-gray-700 group-hover:text-[#181F27]">Mortgage Statement</span>
+              <svg class="w-4 h-4 text-gray-300 ml-auto group-hover:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+          <% end %>
+        </div>
+      </div>
+
+      <%!-- Inspection Report (shown when completed) --%>
+      <%= if @property.status in ["inspection_completed", "active"] and @property.inspection_summary do %>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4">Inspection Report</h2>
+          <% summary = @property.inspection_summary %>
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="bg-purple-50 rounded-xl p-3 text-center">
+              <p class="text-xs text-purple-400">Overall Condition</p>
+              <p class="text-lg font-bold text-purple-800"><%= summary["condition"] || "—" %></p>
+            </div>
+            <div class="bg-purple-50 rounded-xl p-3 text-center">
+              <p class="text-xs text-purple-400">Inspector Score</p>
+              <p class="text-lg font-bold text-purple-800"><%= summary["score"] || "—" %>/10</p>
+            </div>
+          </div>
+          <%= for {key, label} <- [{"structural", "Structural"}, {"roof", "Roof"}, {"electrical", "Electrical"}, {"plumbing", "Plumbing"}, {"hvac", "HVAC"}] do %>
+            <%= if summary[key] not in [nil, ""] do %>
+              <div class="mb-3">
+                <p class="text-xs font-semibold text-gray-400 mb-0.5"><%= label %></p>
+                <p class="text-sm text-gray-600"><%= summary[key] %></p>
+              </div>
+            <% end %>
+          <% end %>
+          <%= if summary["repairs"] not in [nil, ""] do %>
+            <div class="mt-3 pt-3 border-t border-gray-100">
+              <p class="text-xs font-semibold text-gray-400 mb-0.5">Recommended Repairs</p>
+              <p class="text-sm text-gray-600"><%= summary["repairs"] %></p>
+            </div>
+          <% end %>
+          <%= if summary["notes"] not in [nil, ""] do %>
+            <div class="mt-3 pt-3 border-t border-gray-100">
+              <p class="text-xs font-semibold text-gray-400 mb-0.5">Additional Notes</p>
+              <p class="text-sm text-gray-600"><%= summary["notes"] %></p>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+    </div>
+
+    <%!-- Right col — action panel --%>
+    <div class="space-y-5">
+
+      <%!-- ── STAGE 1: pending_review → schedule inspection ────────────────── --%>
+      <%= if @property.status == "pending_review" do %>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <h2 class="text-sm font-semibold text-[#181F27] mb-4">Schedule Inspection</h2>
+          <form phx-submit="schedule" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Assign Inspector *</label>
+              <select name="inspector_id" class={"w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:inspector_id], do: "border-red-400", else: "border-gray-200"}"}>
+                <option value="">Select inspector...</option>
+                <%= for insp <- @inspectors do %>
+                  <option value={insp.id} selected={to_string(insp.id) == @inspector_id}><%= inspector_name(insp) %></option>
+                <% end %>
+              </select>
+              <%= if @errors[:inspector_id] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:inspector_id] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Inspection Date *</label>
+              <input type="date" name="inspection_date" value={@inspection_date}
+                class={"w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:inspection_date], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:inspection_date] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:inspection_date] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Notes to Inspector</label>
+              <textarea name="admin_notes" rows="3" placeholder="Any context for the inspector..."
+                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]"><%= @admin_notes %></textarea>
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+              Schedule Inspection
+            </button>
+          </form>
+        </div>
+
+        <form phx-submit="reject" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <h2 class="text-sm font-semibold text-[#181F27] mb-3">Reject Submission</h2>
+          <textarea name="admin_notes" rows="3" placeholder="Reason for rejection (visible to seller)..."
+            class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 mb-3"><%= @admin_notes %></textarea>
+          <button type="submit" class="w-full py-2.5 border border-red-200 text-red-600 font-semibold rounded-xl hover:bg-red-50 transition-colors text-sm">
+            Reject Property
+          </button>
+        </form>
+      <% end %>
+
+      <%!-- ── STAGE 2: inspection_completed → publish ───────────────────────── --%>
+      <%= if @property.status == "inspection_completed" do %>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <h2 class="text-sm font-semibold text-[#181F27] mb-4">Publish Property</h2>
+          <form phx-submit="publish" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Lightning Score (1–10) *</label>
+              <input type="number" name="lightning_overall" min="1" max="10" value={@lightning_overall}
+                placeholder="8"
+                class={"w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:lightning_overall], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:lightning_overall] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:lightning_overall] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Score Notes</label>
+              <textarea name="lightning_notes" rows="2" placeholder="Brief rationale for the score..."
+                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]"><%= @lightning_notes %></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Starting Bid ($) *</label>
+              <input type="number" name="starting_bid" value={@starting_bid} placeholder="150000"
+                class={"w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:starting_bid], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:starting_bid] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:starting_bid] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Reserve Price ($)</label>
+              <input type="number" name="reserve_price" value={@reserve_price} placeholder="180000"
+                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Bid Increment ($)</label>
+                <input type="number" name="bid_increment" value={@bid_increment}
+                  class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Buyer Premium (%)</label>
+                <input type="number" name="buyer_premium_pct" value={@buyer_premium_pct} step="0.5"
+                  class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Bidding Starts *</label>
+              <input type="datetime-local" name="bidding_start_at" value={@bidding_start_at}
+                class={"w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:bidding_start_at], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:bidding_start_at] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:bidding_start_at] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Duration (days) *</label>
+              <input type="number" name="bidding_duration_days" value={@bidding_duration_days} min="1"
+                class={"w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:bidding_duration_days], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:bidding_duration_days] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:bidding_duration_days] %></p><% end %>
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+              Publish Property
+            </button>
+          </form>
+        </div>
+      <% end %>
+
+      <%!-- Scheduled / Active / Rejected — read-only info panel --%>
+      <%= if @property.status in ["inspection_scheduled", "active", "rejected"] do %>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+          <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wide">Status Info</h2>
+          <%= if @property.inspector_id do %>
+            <div>
+              <p class="text-xs text-gray-400">Inspector ID</p>
+              <p class="text-sm font-medium text-gray-700">#<%= @property.inspector_id %></p>
+            </div>
+          <% end %>
+          <%= if @property.preferred_inspection_date do %>
+            <div>
+              <p class="text-xs text-gray-400">Inspection Date</p>
+              <p class="text-sm font-medium text-gray-700"><%= @property.preferred_inspection_date %></p>
+            </div>
+          <% end %>
+          <%= if @property.admin_notes not in [nil, ""] do %>
+            <div>
+              <p class="text-xs text-gray-400">Admin Notes</p>
+              <p class="text-sm text-gray-600"><%= @property.admin_notes %></p>
+            </div>
+          <% end %>
+          <%= if @property.status == "active" and @property.bidding_start_at do %>
+            <div>
+              <p class="text-xs text-gray-400">Bidding Starts</p>
+              <p class="text-sm font-medium text-gray-700"><%= @property.bidding_start_at %></p>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+    </div>
+  </div>
+</div>

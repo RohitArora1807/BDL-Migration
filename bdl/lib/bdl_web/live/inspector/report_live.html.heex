@@ -1,0 +1,239 @@
+<div class="max-w-3xl mx-auto px-4 pt-24 pb-10 min-h-screen">
+
+  <.link navigate="/inspector" class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#181F27] mb-6">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    My Properties
+  </.link>
+
+  <%!-- Flash --%>
+  <%= if @flash_msg do %>
+    <div class={"mb-6 px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2 #{if @flash_type == :ok, do: "bg-green-50 text-green-700 border border-green-200", else: "bg-red-50 text-red-700 border border-red-200"}"}>
+      <%= if @flash_type == :ok do %>
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <% end %>
+      <%= @flash_msg %>
+    </div>
+  <% end %>
+
+  <%!-- Property header --%>
+  <div class="mb-6 flex items-start justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-bold text-[#181F27]"><%= @property.title %></h1>
+      <p class="text-sm text-gray-500 mt-0.5"><%= @property.address %>, <%= @property.city %>, <%= @property.state %></p>
+      <%= if @property.preferred_inspection_date do %>
+        <span class="inline-flex items-center gap-1 mt-2 text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
+          Inspection date: <%= @property.preferred_inspection_date %>
+        </span>
+      <% end %>
+    </div>
+    <%= if @property.status == "inspection_completed" do %>
+      <span class="shrink-0 inline-flex items-center gap-1 text-xs font-medium text-green-700 bg-green-50 px-3 py-1.5 rounded-full border border-green-200">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+        Report submitted — editing
+      </span>
+    <% end %>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+    <h2 class="text-base font-semibold text-[#181F27] mb-5">Inspection Report</h2>
+
+    <form phx-submit="submit_report" phx-change="validate" class="space-y-5">
+
+      <%!-- Overall condition + score --%>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Overall Condition *</label>
+          <select name="condition" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+            <%= for c <- conditions() do %>
+              <option value={c} selected={@condition == c}><%= c %></option>
+            <% end %>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Inspector Score (1–10) *</label>
+          <input type="number" name="score" min="1" max="10" value={@score} placeholder="7"
+            class={"w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:score], do: "border-red-400", else: "border-gray-200"}"} />
+          <%= if @errors[:score] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:score] %></p><% end %>
+        </div>
+      </div>
+
+      <%!-- Individual systems --%>
+      <%= for {field, label, current} <- [
+        {"structural", "Structural / Foundation", @structural},
+        {"roof", "Roof", @roof},
+        {"electrical", "Electrical", @electrical},
+        {"plumbing", "Plumbing", @plumbing},
+        {"hvac", "HVAC / Heating & Cooling", @hvac}
+      ] do %>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= label %></label>
+          <textarea name={field} rows="2" placeholder={"Notes on #{String.downcase(label)}..."}
+            class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]"><%= current %></textarea>
+        </div>
+      <% end %>
+
+      <div class="border-t border-gray-100 pt-4 space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Recommended Repairs</label>
+          <textarea name="repairs" rows="3" placeholder="List any repairs that should be completed before listing..."
+            class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]"><%= @repairs %></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label>
+          <textarea name="notes" rows="3" placeholder="Any other observations..."
+            class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]"><%= @notes %></textarea>
+        </div>
+      </div>
+
+      <%!-- ── Photos ───────────────────────────────────────────────── --%>
+      <div class="border-t border-gray-100 pt-5 space-y-6">
+
+        <%!-- Main / cover image --%>
+        <div>
+          <p class="text-sm font-medium text-gray-700 mb-1">
+            Main Cover Photo
+            <span class="text-gray-400 font-normal ml-1">(1 image · shown as the property cover)</span>
+          </p>
+
+          <% existing_main = get_in(@property.inspection_summary || %{}, ["main_image"]) %>
+
+          <%!-- Existing saved main image --%>
+          <%= if existing_main do %>
+            <div class="relative w-full aspect-video rounded-xl overflow-hidden border border-gray-200 mb-3">
+              <img src={existing_main} class="w-full h-full object-cover" alt="Current cover photo" />
+              <span class="absolute top-2 left-2 text-xs font-medium text-white bg-black/50 px-2 py-0.5 rounded-full">Current cover</span>
+            </div>
+          <% end %>
+
+          <%!-- New main image preview (when staged) --%>
+          <%= for entry <- @uploads.main_image.entries do %>
+            <div class="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-[#FFD20A] mb-3">
+              <.live_img_preview entry={entry} class="w-full h-full object-cover" />
+              <%= if entry.progress < 100 do %>
+                <div class="absolute inset-0 bg-black/50 flex flex-col items-center justify-center gap-2">
+                  <div class="w-1/2 bg-white/30 rounded-full h-2">
+                    <div class="bg-[#FFD20A] h-2 rounded-full transition-all" style={"width: #{entry.progress}%"}></div>
+                  </div>
+                  <span class="text-white text-sm font-medium">Uploading <%= entry.progress %>%</span>
+                </div>
+              <% end %>
+              <%= if entry.progress == 100 do %>
+                <div class="absolute top-2 left-2">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500 text-white text-xs font-semibold">✓ Ready</span>
+                </div>
+              <% end %>
+              <button type="button" phx-click="cancel_upload" phx-value-upload="main_image" phx-value-ref={entry.ref}
+                class="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-red-500 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          <% end %>
+
+          <%!-- Upload errors --%>
+          <%= for err <- upload_errors(@uploads.main_image) do %>
+            <p class="text-red-500 text-xs mb-2"><%= upload_error_to_string(err) %></p>
+          <% end %>
+
+          <%!-- Drop zone — live_file_input always in DOM --%>
+          <div class="relative border-2 border-dashed border-gray-200 rounded-xl p-6 text-center hover:border-[#FFD20A] transition-colors"
+               phx-drop-target={@uploads.main_image.ref}>
+            <svg class="w-8 h-8 text-gray-300 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <p class="text-sm text-gray-500">
+              <%= cond do %>
+                <% @uploads.main_image.entries != [] -> %> Replace cover photo
+                <% existing_main -> %> Click to replace cover photo
+                <% true -> %> Click to upload cover photo
+              <% end %>
+            </p>
+            <p class="text-xs text-gray-400 mt-0.5">JPG, PNG or WEBP · max 15 MB</p>
+            <.live_file_input upload={@uploads.main_image} class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          </div>
+        </div>
+
+        <%!-- Additional photos --%>
+        <div>
+          <p class="text-sm font-medium text-gray-700 mb-1">
+            Additional Photos
+            <span class="text-gray-400 font-normal ml-1">(up to 20 · interior, exterior, systems, etc.)</span>
+          </p>
+
+          <% existing_images = get_in(@property.inspection_summary || %{}, ["inspection_images"]) || [] %>
+
+          <%!-- Saved additional photos --%>
+          <%= if existing_images != [] do %>
+            <div class="mb-3">
+              <p class="text-xs text-gray-400 mb-2"><%= length(existing_images) %> saved photo(s)</p>
+              <div class="grid grid-cols-4 gap-2">
+                <%= for url <- existing_images do %>
+                  <div class="rounded-lg overflow-hidden border border-gray-200 aspect-square bg-gray-50">
+                    <img src={url} class="w-full h-full object-cover" alt="Inspection photo" />
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+
+          <%!-- New additional photo previews --%>
+          <%= if @uploads.inspection_images.entries != [] do %>
+            <div class="mb-3 grid grid-cols-4 gap-2">
+              <%= for entry <- @uploads.inspection_images.entries do %>
+                <div class="relative group rounded-lg overflow-hidden border border-gray-200 bg-gray-50 aspect-square">
+                  <.live_img_preview entry={entry} class="w-full h-full object-cover" />
+                  <%= if entry.progress < 100 do %>
+                    <div class="absolute inset-0 bg-black/50 flex flex-col items-center justify-center">
+                      <div class="w-3/4 bg-white/30 rounded-full h-1 mb-1">
+                        <div class="bg-[#FFD20A] h-1 rounded-full" style={"width: #{entry.progress}%"}></div>
+                      </div>
+                      <span class="text-white text-[10px]"><%= entry.progress %>%</span>
+                    </div>
+                  <% end %>
+                  <%= if entry.progress == 100 do %>
+                    <span class="absolute top-1 left-1 px-1 py-0.5 rounded bg-green-500 text-white text-[9px] font-bold">✓</span>
+                  <% end %>
+                  <button type="button" phx-click="cancel_upload" phx-value-upload="inspection_images" phx-value-ref={entry.ref}
+                    class="absolute top-1 right-1 w-4 h-4 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-500 transition-all">
+                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                  <%= for err <- upload_errors(@uploads.inspection_images, entry) do %>
+                    <div class="absolute inset-0 bg-red-50/90 flex items-center justify-center p-1">
+                      <p class="text-red-600 text-[9px] text-center"><%= upload_error_to_string(err) %></p>
+                    </div>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+            <p class="text-xs text-gray-400 mb-2">
+              <%= length(@uploads.inspection_images.entries) %> new · <%= length(existing_images) %> saved
+            </p>
+          <% end %>
+
+          <%!-- Upload errors --%>
+          <%= for err <- upload_errors(@uploads.inspection_images) do %>
+            <p class="text-red-500 text-xs mb-2"><%= upload_error_to_string(err) %></p>
+          <% end %>
+
+          <%!-- Drop zone — live_file_input always in DOM --%>
+          <div class="relative border-2 border-dashed border-gray-200 rounded-xl p-5 text-center hover:border-[#FFD20A] transition-colors"
+               phx-drop-target={@uploads.inspection_images.ref}>
+            <svg class="w-7 h-7 text-gray-300 mx-auto mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <p class="text-sm text-gray-500">Click or drag photos here</p>
+            <p class="text-xs text-gray-400 mt-0.5">JPG, PNG or WEBP · max 15 MB each</p>
+            <.live_file_input upload={@uploads.inspection_images} class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          </div>
+        </div>
+
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button type="submit" class="px-6 py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+          <%= if @property.status == "inspection_completed", do: "Save Changes →", else: "Submit Report →" %>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

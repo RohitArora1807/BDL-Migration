@@ -1,0 +1,946 @@
+<div class="min-h-screen bg-gray-50 py-10 px-4">
+  <div class="max-w-2xl mx-auto">
+
+    <%!-- Header --%>
+    <div class="mb-6">
+      <.link navigate={~p"/dashboard"} class="text-sm text-gray-500 hover:text-[#181F27] font-medium inline-flex items-center gap-1 mb-4">
+        ← Back to Dashboard
+      </.link>
+      <h1 class="text-2xl font-bold text-[#181F27]">List Your Property</h1>
+      <p class="text-gray-500 mt-1 text-sm">Step <%= @step %> of <%= total_steps() %></p>
+    </div>
+
+    <%!-- Progress Bar --%>
+    <div class="mb-8">
+      <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+        <div
+          class="h-2 bg-[#FFD20A] rounded-full transition-all duration-300"
+          style={"width: #{trunc(@step / total_steps() * 100)}%"}
+        ></div>
+      </div>
+      <div class="flex justify-between mt-2">
+        <%= for {label, n} <- [{"Address", 1}, {"Basic Info", 2}, {"Details", 3}, {"Inspection", 4}, {"Pricing", 5}, {"Monthly", 6}, {"Legal", 7}, {"Review", 8}] do %>
+          <span class={"text-xs font-medium #{if @step >= n, do: "text-[#181F27]", else: "text-gray-400"}"}>
+            <%= label %>
+          </span>
+        <% end %>
+      </div>
+    </div>
+
+    <%!-- ── STEP 1: Address ──────────────────────────────────────────────────── --%>
+    <%= if @step == 1 do %>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-[#181F27] mb-5">Property Address</h2>
+        <form phx-submit="next" phx-change="validate" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Street Address *</label>
+            <input type="text" name="address" value={@address} placeholder="123 Main St"
+              class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:address], do: "border-red-400", else: "border-gray-200"}"} />
+            <%= if @errors[:address] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:address] %></p><% end %>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">City *</label>
+              <input type="text" name="city" value={@city} placeholder="City"
+                class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:city], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:city] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:city] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">State *</label>
+              <select name="state" class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:state], do: "border-red-400", else: "border-gray-200"}"}>
+                <%= for {name, code} <- us_states() do %>
+                  <option value={code} selected={@state == code}><%= name %></option>
+                <% end %>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">ZIP Code *</label>
+              <input type="text" name="zip" value={@zip} placeholder="00000"
+                class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:zip], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:zip] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:zip] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Subdivision / HOA Name</label>
+              <input type="text" name="subdivision" value={@subdivision} placeholder="Optional"
+                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+            </div>
+          </div>
+          <input type="hidden" name="country" value="US" />
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="px-6 py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+              Next →
+            </button>
+          </div>
+        </form>
+      </div>
+    <% end %>
+
+    <%!-- ── STEP 2: Basic Info ────────────────────────────────────────────────── --%>
+    <%= if @step == 2 do %>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-[#181F27] mb-5">Basic Property Info</h2>
+        <form phx-submit="next" phx-change="validate" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Listing Title *</label>
+            <input type="text" name="title" value={@title} placeholder="e.g. Charming 3BR Colonial in Morgantown"
+              class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:title], do: "border-red-400", else: "border-gray-200"}"} />
+            <%= if @errors[:title] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:title] %></p><% end %>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Property Type *</label>
+              <select name="property_type" class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:property_type], do: "border-red-400", else: "border-gray-200"}"}>
+                <option value="">Select type...</option>
+                <%= for t <- property_types() do %>
+                  <option value={t} selected={@property_type == t}><%= t %></option>
+                <% end %>
+              </select>
+              <%= if @errors[:property_type] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:property_type] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Year Built *</label>
+              <input type="number" name="year_built" value={@year_built} placeholder="2005"
+                class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:year_built], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:year_built] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:year_built] %></p><% end %>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Beds *</label>
+              <input type="number" name="beds" value={@beds} min="0" placeholder="3"
+                class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:beds], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:beds] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:beds] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Baths *</label>
+              <input type="number" name="baths" value={@baths} min="0" step="0.5" placeholder="2"
+                class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:baths], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:baths] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:baths] %></p><% end %>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Sq Ft *</label>
+              <input type="number" name="sqft" value={@sqft} min="0" placeholder="1800"
+                class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:sqft], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:sqft] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:sqft] %></p><% end %>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Lot Size</label>
+            <input type="text" name="lot_size" value={@lot_size} placeholder="e.g. 0.25 acres"
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Description * <span class="font-normal text-gray-400">(min 50 chars)</span></label>
+            <textarea name="description" rows="5" placeholder="Describe the property, neighborhood, and what makes it special..."
+              class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:description], do: "border-red-400", else: "border-gray-200"}"}><%= @description %></textarea>
+            <p class="text-xs text-gray-400 mt-1"><%= String.length(@description) %> / 50 min chars</p>
+            <%= if @errors[:description] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:description] %></p><% end %>
+          </div>
+          <div class="flex justify-between pt-2">
+            <button type="button" phx-click="back" class="px-6 py-2.5 border border-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm">
+              ← Back
+            </button>
+            <button type="submit" class="px-6 py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+              Next →
+            </button>
+          </div>
+        </form>
+      </div>
+    <% end %>
+
+    <%!-- ── STEP 3: Property Details ──────────────────────────────────────────── --%>
+    <%= if @step == 3 do %>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-[#181F27] mb-5">Property Details</h2>
+        <form phx-submit="next" phx-change="validate" class="space-y-6">
+
+          <%!-- Building --%>
+          <div class="grid grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-500 mb-1">Stories</label>
+              <select name="building_stories" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                <option value="">Select...</option>
+                <%= for s <- stories_opts() do %><option value={s} selected={@building_stories == s}><%= s %></option><% end %>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-500 mb-1">Ceiling</label>
+              <select name="building_ceiling" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                <option value="">Select...</option>
+                <%= for c <- ceiling_opts() do %><option value={c} selected={@building_ceiling == c}><%= c %></option><% end %>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-500 mb-1">Foundation</label>
+              <select name="building_foundation" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                <option value="">Select...</option>
+                <%= for f <- foundation_opts() do %><option value={f} selected={@building_foundation == f}><%= f %></option><% end %>
+              </select>
+            </div>
+          </div>
+
+          <%!-- Interior Features --%>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Interior Features</label>
+            <div class="flex flex-wrap gap-2">
+              <%= for opt <- interior_feature_opts() do %>
+                <button type="button" phx-click="toggle_interior_feature" phx-value-feature={opt}
+                  class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if opt in @interior_features, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                  <%= opt %>
+                </button>
+              <% end %>
+            </div>
+          </div>
+
+          <%!-- Exterior Features --%>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Exterior Features</label>
+            <div class="flex flex-wrap gap-2">
+              <%= for opt <- exterior_feature_opts() do %>
+                <button type="button" phx-click="toggle_exterior_feature" phx-value-feature={opt}
+                  class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if opt in @exterior_features, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                  <%= opt %>
+                </button>
+              <% end %>
+            </div>
+          </div>
+
+          <%!-- Flooring --%>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Flooring Types</label>
+            <div class="flex flex-wrap gap-2">
+              <%= for opt <- flooring_opts() do %>
+                <button type="button" phx-click="toggle_flooring" phx-value-item={opt}
+                  class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if opt in @flooring, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                  <%= opt %>
+                </button>
+              <% end %>
+            </div>
+          </div>
+
+          <%!-- Kitchen --%>
+          <div class="border-t border-gray-100 pt-5">
+            <h3 class="text-sm font-semibold text-[#181F27] mb-3">Kitchen</h3>
+            <div class="grid grid-cols-2 gap-4 mb-3">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Countertop</label>
+                <select name="kitchen_countertop" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for c <- countertop_opts() do %><option value={c} selected={@kitchen_countertop == c}><%= c %></option><% end %>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Kitchen Flooring</label>
+                <select name="kitchen_flooring" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for f <- kitchen_floor_opts() do %><option value={f} selected={@kitchen_flooring == f}><%= f %></option><% end %>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-2">Kitchen Appliances</label>
+              <div class="flex flex-wrap gap-2">
+                <%= for app <- kitchen_apps_opts() do %>
+                  <button type="button" phx-click="toggle_kitchen_app" phx-value-app={app}
+                    class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if app in @kitchen_appliances, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                    <%= app %>
+                  </button>
+                <% end %>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Basement --%>
+          <div class="border-t border-gray-100 pt-5">
+            <h3 class="text-sm font-semibold text-[#181F27] mb-3">Basement</h3>
+            <div class="grid grid-cols-2 gap-4 mb-3">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Condition</label>
+                <select name="basement_condition" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for b <- basement_opts() do %><option value={b} selected={@basement_condition == b}><%= b %></option><% end %>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Basement Sq Ft</label>
+                <input type="number" name="basement_sqft" value={@basement_sqft} placeholder="800"
+                  class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+              </div>
+            </div>
+            <button type="button" phx-click="toggle_basement_walkout" class="flex items-center gap-2">
+              <span class={"w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors #{if @basement_walkout, do: "bg-[#FFD20A] border-[#FFD20A]", else: "border-gray-300 bg-white"}"}>
+                <%= if @basement_walkout do %><span class="text-[#181F27] text-xs font-bold leading-none">✓</span><% end %>
+              </span>
+              <span class="text-sm text-gray-700">Walkout Basement</span>
+            </button>
+          </div>
+
+          <%!-- Laundry --%>
+          <div class="border-t border-gray-100 pt-5">
+            <h3 class="text-sm font-semibold text-[#181F27] mb-3">Laundry</h3>
+            <div class="grid grid-cols-2 gap-4 mb-3">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Location</label>
+                <select name="laundry_location" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for l <- laundry_locs() do %><option value={l} selected={@laundry_location == l}><%= l %></option><% end %>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Setup</label>
+                <select name="laundry_setup" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for s <- laundry_setup_opts() do %><option value={s} selected={@laundry_setup == s}><%= s %></option><% end %>
+                </select>
+              </div>
+            </div>
+            <button type="button" phx-click="toggle_washer_dryer" class="flex items-center gap-2">
+              <span class={"w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors #{if @washer_dryer_included, do: "bg-[#FFD20A] border-[#FFD20A]", else: "border-gray-300 bg-white"}"}>
+                <%= if @washer_dryer_included do %><span class="text-[#181F27] text-xs font-bold leading-none">✓</span><% end %>
+              </span>
+              <span class="text-sm text-gray-700">Washer / Dryer Included</span>
+            </button>
+          </div>
+
+          <%!-- Garage & Parking --%>
+          <div class="border-t border-gray-100 pt-5">
+            <h3 class="text-sm font-semibold text-[#181F27] mb-3">Garage & Parking</h3>
+            <div class="grid grid-cols-3 gap-4 mb-3">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Garage Type</label>
+                <select name="garage_type" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for g <- garage_opts() do %><option value={g} selected={@garage_type == g}><%= g %></option><% end %>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Spaces</label>
+                <input type="number" name="parking_spaces" value={@parking_spaces} min="0" placeholder="2"
+                  class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Driveway</label>
+                <select name="driveway_surface" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for d <- driveway_opts() do %><option value={d} selected={@driveway_surface == d}><%= d %></option><% end %>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-2">Parking Extras</label>
+              <div class="flex flex-wrap gap-2">
+                <%= for opt <- parking_extras_opts() do %>
+                  <button type="button" phx-click="toggle_parking_extra" phx-value-item={opt}
+                    class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if opt in @parking_extras, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                    <%= opt %>
+                  </button>
+                <% end %>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Utilities --%>
+          <div class="border-t border-gray-100 pt-5">
+            <h3 class="text-sm font-semibold text-[#181F27] mb-3">Utilities & Systems</h3>
+            <div class="grid grid-cols-2 gap-4 mb-3">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Electricity</label>
+                <select name="electricity" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for e <- electricity_opts() do %><option value={e} selected={@electricity == e}><%= e %></option><% end %>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Water Source</label>
+                <select name="water_source" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for w <- water_opts() do %><option value={w} selected={@water_source == w}><%= w %></option><% end %>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Sewer</label>
+                <select name="sewer" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for s <- sewer_opts() do %><option value={s} selected={@sewer == s}><%= s %></option><% end %>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Gas</label>
+                <select name="gas" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for g <- gas_opts() do %><option value={g} selected={@gas == g}><%= g %></option><% end %>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Water Heater</label>
+                <select name="water_heater" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for w <- water_heater_opts() do %><option value={w} selected={@water_heater == w}><%= w %></option><% end %>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-2">Internet</label>
+              <div class="flex flex-wrap gap-2">
+                <%= for opt <- internet_opts() do %>
+                  <button type="button" phx-click="toggle_internet" phx-value-item={opt}
+                    class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if opt in @internet, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                    <%= opt %>
+                  </button>
+                <% end %>
+              </div>
+            </div>
+          </div>
+
+          <%!-- HVAC & Equipment --%>
+          <div class="border-t border-gray-100 pt-5">
+            <h3 class="text-sm font-semibold text-[#181F27] mb-3">Heating, Cooling & Equipment</h3>
+            <div class="mb-3">
+              <label class="block text-xs text-gray-500 mb-2">Heating</label>
+              <div class="flex flex-wrap gap-2">
+                <%= for opt <- heating_opts() do %>
+                  <button type="button" phx-click="toggle_heating" phx-value-item={opt}
+                    class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if opt in @heating, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                    <%= opt %>
+                  </button>
+                <% end %>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="block text-xs text-gray-500 mb-2">Cooling</label>
+              <div class="flex flex-wrap gap-2">
+                <%= for opt <- cooling_opts() do %>
+                  <button type="button" phx-click="toggle_cooling" phx-value-item={opt}
+                    class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if opt in @cooling, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                    <%= opt %>
+                  </button>
+                <% end %>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-2">Other Equipment</label>
+              <div class="flex flex-wrap gap-2">
+                <%= for opt <- other_equip_opts() do %>
+                  <button type="button" phx-click="toggle_other_equip" phx-value-item={opt}
+                    class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if opt in @other_equipment, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                    <%= opt %>
+                  </button>
+                <% end %>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Major Updates --%>
+          <div class="border-t border-gray-100 pt-5">
+            <h3 class="text-sm font-semibold text-[#181F27] mb-3">Major Updates</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Roof Year</label>
+                <input type="number" name="roof_year" value={@roof_year} placeholder="2018"
+                  class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Roof Material</label>
+                <select name="roof_material" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]">
+                  <option value="">Select...</option>
+                  <%= for r <- roof_mat_opts() do %><option value={r} selected={@roof_material == r}><%= r %></option><% end %>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">HVAC Year</label>
+                <input type="number" name="hvac_year" value={@hvac_year} placeholder="2020"
+                  class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Kitchen Update Year</label>
+                <input type="number" name="kitchen_update_year" value={@kitchen_update_year} placeholder="2019"
+                  class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-between pt-2 border-t border-gray-100">
+            <button type="button" phx-click="back" class="px-6 py-2.5 border border-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm">
+              ← Back
+            </button>
+            <button type="submit" class="px-6 py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+              Next →
+            </button>
+          </div>
+        </form>
+      </div>
+    <% end %>
+
+    <%!-- ── STEP 4: Virtual Tour & Inspection ───────────────────────────────── --%>
+    <%= if @step == 4 do %>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-[#181F27] mb-5">Virtual Tour & Inspection</h2>
+        <form phx-submit="next" phx-change="validate" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Preferred Inspection Date *</label>
+            <input type="date" name="inspection_date" value={@inspection_date}
+              class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:inspection_date], do: "border-red-400", else: "border-gray-200"}"} />
+            <%= if @errors[:inspection_date] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:inspection_date] %></p><% end %>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Inspection Notes</label>
+            <textarea name="inspection_notes" rows="4" placeholder="Any access instructions or notes for the inspector..."
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]"><%= @inspection_notes %></textarea>
+          </div>
+          <div class="flex justify-between pt-2">
+            <button type="button" phx-click="back" class="px-6 py-2.5 border border-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm">
+              ← Back
+            </button>
+            <button type="submit" class="px-6 py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+              Next →
+            </button>
+          </div>
+        </form>
+      </div>
+    <% end %>
+
+    <%!-- ── STEP 5: Pricing & Bidding ────────────────────────────────────────── --%>
+    <%= if @step == 5 do %>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-[#181F27] mb-5">Pricing & Bidding</h2>
+        <form phx-submit="next" phx-change="validate" class="space-y-6">
+
+          <%!-- Bidding Mode --%>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Bidding Mode</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" phx-click="set_bidding_mode" phx-value-mode="STANDARD"
+                class={"p-4 rounded-xl border-2 text-left transition-colors #{if @bidding_mode == "STANDARD", do: "border-[#FFD20A] bg-[#FFFBEB]", else: "border-gray-200 hover:border-gray-300"}"}>
+                <div class="font-semibold text-sm text-[#181F27]">Standard</div>
+                <div class="text-xs text-gray-500 mt-1">Highest cash bid wins. Traditional auction format.</div>
+              </button>
+              <button type="button" phx-click="set_bidding_mode" phx-value-mode="FLEX"
+                class={"p-4 rounded-xl border-2 text-left transition-colors #{if @bidding_mode == "FLEX", do: "border-[#FFD20A] bg-[#FFFBEB]", else: "border-gray-200 hover:border-gray-300"}"}>
+                <div class="font-semibold text-sm text-[#181F27]">Flex</div>
+                <div class="text-xs text-gray-500 mt-1">Accept creative financing — lease options, seller financing & more.</div>
+              </button>
+            </div>
+          </div>
+
+          <%!-- Bid Amounts --%>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Starting Bid ($) *</label>
+              <input type="number" name="starting_bid" value={@starting_bid} min="1" placeholder="50000"
+                class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:starting_bid], do: "border-red-400", else: "border-gray-200"}"} />
+              <%= if @errors[:starting_bid] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:starting_bid] %></p><% end %>
+            </div>
+            <%= if @bidding_mode == "STANDARD" do %>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Reserve Price ($) <span class="font-normal text-gray-400">optional</span></label>
+                <input type="number" name="reserve_price" value={@reserve_price} min="0" placeholder="Leave blank for no reserve"
+                  class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:reserve_price], do: "border-red-400", else: "border-gray-200"}"} />
+                <%= if @errors[:reserve_price] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:reserve_price] %></p><% end %>
+              </div>
+            <% end %>
+          </div>
+
+          <%!-- Bid Increment (Standard only) --%>
+          <%= if @bidding_mode == "STANDARD" do %>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                Bid Increment — <span class="font-bold text-[#181F27]">$<%= @bid_increment %></span>
+              </label>
+              <div class="flex gap-2 flex-wrap">
+                <%= for amount <- bid_presets() do %>
+                  <button type="button" phx-click="set_bid_increment" phx-value-amount={amount}
+                    class={"px-4 py-2 rounded-xl text-sm font-medium border transition-colors #{if @bid_increment == amount, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                    $<%= amount %>
+                  </button>
+                <% end %>
+              </div>
+              <%= if @errors[:bid_increment] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:bid_increment] %></p><% end %>
+            </div>
+          <% end %>
+
+          <div class="flex justify-between pt-2">
+            <button type="button" phx-click="back" class="px-6 py-2.5 border border-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm">
+              ← Back
+            </button>
+            <button type="submit" class="px-6 py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+              Next →
+            </button>
+          </div>
+        </form>
+      </div>
+    <% end %>
+
+    <%!-- ── STEP 6: Monthly Breakdown / HOA ──────────────────────────────────── --%>
+    <%= if @step == 6 do %>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-[#181F27] mb-5">Monthly Breakdown</h2>
+
+        <%!-- HOA chips — outside the step form so phx-change events don't conflict --%>
+        <div class="mb-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2">HOA Includes *</label>
+          <div class="flex flex-wrap gap-2 mb-4">
+            <%= for name <- hoa_options() do %>
+              <% selected = Enum.any?(@hoa_items, &(&1.name == name)) %>
+              <button type="button" phx-click="toggle_hoa_item" phx-value-name={name}
+                class={"px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors #{if selected, do: "bg-[#FFD20A] border-[#FFD20A] text-[#181F27]", else: "bg-white border-gray-200 text-gray-600 hover:border-[#FFD20A]"}"}>
+                <%= name %>
+              </button>
+            <% end %>
+          </div>
+          <%= if @errors[:hoa_items] do %><p class="text-red-500 text-xs mb-3"><%= @errors[:hoa_items] %></p><% end %>
+
+          <%!-- Amount inputs — each in its own mini-form --%>
+          <%= if @hoa_items != [] do %>
+            <div class="space-y-2">
+              <%= for item <- @hoa_items do %>
+                <div class="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-2.5">
+                  <span class="text-sm text-gray-700 flex-1"><%= item.name %></span>
+                  <form phx-change="set_hoa_amount" class="flex items-center gap-1">
+                    <input type="hidden" name="name" value={item.name} />
+                    <span class="text-gray-400 text-sm">$</span>
+                    <input type="number" name="value" value={item.amount} min="0" placeholder="0"
+                      phx-debounce="300"
+                      class={"w-24 border rounded-lg px-2 py-1 text-sm text-right focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:"hoa_#{item.name}"], do: "border-red-400", else: "border-gray-200"}"} />
+                    <span class="text-gray-400 text-xs">/mo</span>
+                  </form>
+                </div>
+                <%= if @errors[:"hoa_#{item.name}"] do %>
+                  <p class="text-red-500 text-xs pl-4"><%= @errors[:"hoa_#{item.name}"] %></p>
+                <% end %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+
+        <form phx-submit="next" phx-change="validate" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Average Monthly Utilities ($) *</label>
+            <input type="number" name="utilities_monthly" value={@utilities_monthly} min="0" placeholder="200"
+              class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:utilities_monthly], do: "border-red-400", else: "border-gray-200"}"} />
+            <%= if @errors[:utilities_monthly] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:utilities_monthly] %></p><% end %>
+          </div>
+          <div class="flex justify-between pt-2">
+            <button type="button" phx-click="back" class="px-6 py-2.5 border border-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm">
+              ← Back
+            </button>
+            <button type="submit" class="px-6 py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+              Next →
+            </button>
+          </div>
+        </form>
+      </div>
+    <% end %>
+
+    <%!-- ── STEP 7: Legal & Title ────────────────────────────────────────────── --%>
+    <%= if @step == 7 do %>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-[#181F27] mb-5">Legal & Title</h2>
+        <form phx-submit="next" phx-change="validate" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Title Status *</label>
+            <select name="title_status" class={"w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A] #{if @errors[:title_status], do: "border-red-400", else: "border-gray-200"}"}>
+              <option value="">Select title status...</option>
+              <%= for s <- title_status_opts() do %>
+                <option value={s} selected={@title_status == s}><%= s %></option>
+              <% end %>
+            </select>
+            <%= if @errors[:title_status] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:title_status] %></p><% end %>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Liens & Judgments</label>
+            <textarea name="liens_judgments" rows="3" placeholder="Describe any known liens or judgments on the property..."
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]"><%= @liens_judgments %></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Covenants / CC&Rs</label>
+            <textarea name="covenants" rows="3" placeholder="Describe any covenants, conditions, or restrictions..."
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]"><%= @covenants %></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Easements</label>
+            <textarea name="easements" rows="3" placeholder="Describe any easements affecting the property..."
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD20A]"><%= @easements %></textarea>
+          </div>
+
+          <%!-- Document Uploads --%>
+          <div class="border-t border-gray-100 pt-4">
+            <h3 class="text-sm font-semibold text-[#181F27] mb-3">Supporting Documents</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+              <%!-- Deed Document --%>
+              <div>
+                <p class="block text-sm font-medium text-gray-700 mb-1">Deed Document *</p>
+                <div class={"relative border-2 border-dashed rounded-xl p-4 text-center transition-colors #{if @errors[:deed_url], do: "border-red-300 bg-red-50", else: "border-gray-200 hover:border-[#FFD20A]"}"}>
+                  <%= if @deed_url do %>
+                    <div class="flex flex-col items-center gap-1.5">
+                      <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      <p class="text-xs font-medium text-green-700">Deed uploaded</p>
+                      <button type="button" phx-click="clear_upload" phx-value-field="deed_url" class="relative z-10 text-xs text-gray-400 hover:text-red-500">Remove</button>
+                    </div>
+                  <% else %>
+                    <%= if @uploads.deed_doc.entries == [] do %>
+                      <svg class="w-6 h-6 text-gray-300 mx-auto mb-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                      <p class="text-xs text-gray-500 font-medium pointer-events-none">Click to upload deed</p>
+                      <p class="text-xs text-gray-400 mt-0.5 pointer-events-none">PDF, DOC, DOCX · 10MB max</p>
+                    <% end %>
+                    <%= for entry <- @uploads.deed_doc.entries do %>
+                      <div style="position:relative;z-index:20" class="mt-2 text-left">
+                        <div class="flex items-center justify-between gap-2">
+                          <p class="text-xs text-gray-600 truncate flex-1"><%= entry.client_name %></p>
+                          <button type="button" phx-click="cancel_upload" phx-value-upload="deed_doc" phx-value-entry={entry.ref} class="text-gray-400 hover:text-red-500 shrink-0" title="Remove">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                          </button>
+                        </div>
+                        <%= if entry.progress == 100 do %>
+                          <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-green-50 text-green-700 text-xs font-medium">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            Uploaded
+                          </span>
+                        <% else %>
+                          <div class="w-full bg-gray-100 rounded-full h-1 mt-1">
+                            <div class="bg-[#FFD20A] h-1 rounded-full transition-all" style={"width: #{entry.progress}%"}></div>
+                          </div>
+                        <% end %>
+                      </div>
+                      <%= for err <- upload_errors(@uploads.deed_doc, entry) do %>
+                        <p style="position:relative;z-index:20" class="text-xs text-red-500 mt-1"><%= error_to_string(err) %></p>
+                      <% end %>
+                    <% end %>
+                    <.live_file_input upload={@uploads.deed_doc} class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                  <% end %>
+                </div>
+                <%= if @errors[:deed_url] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:deed_url] %></p><% end %>
+              </div>
+
+              <%!-- Tax Bill --%>
+              <div>
+                <p class="block text-sm font-medium text-gray-700 mb-1">Tax Bill *</p>
+                <div class={"relative border-2 border-dashed rounded-xl p-4 text-center transition-colors #{if @errors[:tax_bill_url], do: "border-red-300 bg-red-50", else: "border-gray-200 hover:border-[#FFD20A]"}"}>
+                  <%= if @tax_bill_url do %>
+                    <div class="flex flex-col items-center gap-1.5">
+                      <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      <p class="text-xs font-medium text-green-700">Tax bill uploaded</p>
+                      <button type="button" phx-click="clear_upload" phx-value-field="tax_bill_url" class="relative z-10 text-xs text-gray-400 hover:text-red-500">Remove</button>
+                    </div>
+                  <% else %>
+                    <%= if @uploads.tax_bill_doc.entries == [] do %>
+                      <svg class="w-6 h-6 text-gray-300 mx-auto mb-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                      <p class="text-xs text-gray-500 font-medium pointer-events-none">Click to upload tax bill</p>
+                      <p class="text-xs text-gray-400 mt-0.5 pointer-events-none">PDF, DOC, DOCX · 10MB max</p>
+                    <% end %>
+                    <%= for entry <- @uploads.tax_bill_doc.entries do %>
+                      <div style="position:relative;z-index:20" class="mt-2 text-left">
+                        <div class="flex items-center justify-between gap-2">
+                          <p class="text-xs text-gray-600 truncate flex-1"><%= entry.client_name %></p>
+                          <button type="button" phx-click="cancel_upload" phx-value-upload="tax_bill_doc" phx-value-entry={entry.ref} class="text-gray-400 hover:text-red-500 shrink-0" title="Remove">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                          </button>
+                        </div>
+                        <%= if entry.progress == 100 do %>
+                          <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-green-50 text-green-700 text-xs font-medium">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            Uploaded
+                          </span>
+                        <% else %>
+                          <div class="w-full bg-gray-100 rounded-full h-1 mt-1">
+                            <div class="bg-[#FFD20A] h-1 rounded-full transition-all" style={"width: #{entry.progress}%"}></div>
+                          </div>
+                        <% end %>
+                      </div>
+                      <%= for err <- upload_errors(@uploads.tax_bill_doc, entry) do %>
+                        <p style="position:relative;z-index:20" class="text-xs text-red-500 mt-1"><%= error_to_string(err) %></p>
+                      <% end %>
+                    <% end %>
+                    <.live_file_input upload={@uploads.tax_bill_doc} class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                  <% end %>
+                </div>
+                <%= if @errors[:tax_bill_url] do %><p class="text-red-500 text-xs mt-1"><%= @errors[:tax_bill_url] %></p><% end %>
+              </div>
+
+              <%!-- Mortgage Statement (optional) --%>
+              <div>
+                <p class="block text-sm font-medium text-gray-700 mb-1">Mortgage Statement <span class="text-gray-400 font-normal">(optional)</span></p>
+                <div class="relative border-2 border-dashed border-gray-200 hover:border-[#FFD20A] rounded-xl p-4 text-center transition-colors">
+                  <%= if @mortgage_url do %>
+                    <div class="flex flex-col items-center gap-1.5">
+                      <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      <p class="text-xs font-medium text-green-700">Statement uploaded</p>
+                      <button type="button" phx-click="clear_upload" phx-value-field="mortgage_url" class="relative z-10 text-xs text-gray-400 hover:text-red-500">Remove</button>
+                    </div>
+                  <% else %>
+                    <%= if @uploads.mortgage_doc.entries == [] do %>
+                      <svg class="w-6 h-6 text-gray-300 mx-auto mb-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                      <p class="text-xs text-gray-500 font-medium pointer-events-none">Click to upload statement</p>
+                      <p class="text-xs text-gray-400 mt-0.5 pointer-events-none">PDF, DOC, DOCX · 10MB max</p>
+                    <% end %>
+                    <%= for entry <- @uploads.mortgage_doc.entries do %>
+                      <div style="position:relative;z-index:20" class="mt-2 text-left">
+                        <div class="flex items-center justify-between gap-2">
+                          <p class="text-xs text-gray-600 truncate flex-1"><%= entry.client_name %></p>
+                          <button type="button" phx-click="cancel_upload" phx-value-upload="mortgage_doc" phx-value-entry={entry.ref} class="text-gray-400 hover:text-red-500 shrink-0" title="Remove">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                          </button>
+                        </div>
+                        <%= if entry.progress == 100 do %>
+                          <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-green-50 text-green-700 text-xs font-medium">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            Uploaded
+                          </span>
+                        <% else %>
+                          <div class="w-full bg-gray-100 rounded-full h-1 mt-1">
+                            <div class="bg-[#FFD20A] h-1 rounded-full transition-all" style={"width: #{entry.progress}%"}></div>
+                          </div>
+                        <% end %>
+                      </div>
+                      <%= for err <- upload_errors(@uploads.mortgage_doc, entry) do %>
+                        <p style="position:relative;z-index:20" class="text-xs text-red-500 mt-1"><%= error_to_string(err) %></p>
+                      <% end %>
+                    <% end %>
+                    <.live_file_input upload={@uploads.mortgage_doc} class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                  <% end %>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="flex justify-between pt-2">
+            <button type="button" phx-click="back" class="px-6 py-2.5 border border-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm">
+              ← Back
+            </button>
+            <button type="submit" class="px-6 py-2.5 bg-[#FFD20A] text-[#181F27] font-semibold rounded-xl hover:bg-[#E6BD09] transition-colors text-sm">
+              Next →
+            </button>
+          </div>
+        </form>
+      </div>
+    <% end %>
+
+    <%!-- ── STEP 8: Review & Terms ───────────────────────────────────────────── --%>
+    <%= if @step == 8 do %>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-[#181F27] mb-6">Review & Submit</h2>
+
+        <%!-- Summary cards --%>
+        <div class="space-y-3 mb-8">
+          <div class="bg-gray-50 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1">Address</p>
+            <p class="text-sm font-medium text-[#181F27]"><%= @address %>, <%= @city %>, <%= @state %> <%= @zip %></p>
+            <%= if @subdivision != "" do %><p class="text-xs text-gray-500 mt-0.5"><%= @subdivision %></p><% end %>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1">Property</p>
+            <p class="text-sm font-medium text-[#181F27]"><%= @title %></p>
+            <div class="flex flex-wrap gap-3 mt-1.5 text-xs text-gray-600">
+              <span><%= @property_type %></span>
+              <span>·</span>
+              <span>Built <%= @year_built %></span>
+              <span>·</span>
+              <span><%= @beds %> bed / <%= @baths %> bath</span>
+              <span>·</span>
+              <span><%= @sqft %> sqft</span>
+            </div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Pricing</p>
+            <div class="flex gap-6">
+              <div>
+                <p class="text-xs text-gray-500">Starting Bid</p>
+                <p class="text-lg font-bold text-[#181F27]">$<%= @starting_bid %></p>
+              </div>
+              <%= if @bidding_mode == "STANDARD" && @reserve_price != "" do %>
+                <div>
+                  <p class="text-xs text-gray-500">Reserve</p>
+                  <p class="text-lg font-bold text-[#181F27]">$<%= @reserve_price %></p>
+                </div>
+              <% end %>
+              <%= if @bidding_mode == "STANDARD" do %>
+                <div>
+                  <p class="text-xs text-gray-500">Increment</p>
+                  <p class="text-lg font-bold text-[#181F27]">$<%= @bid_increment %></p>
+                </div>
+              <% end %>
+              <div>
+                <p class="text-xs text-gray-500">Mode</p>
+                <span class={"mt-1 inline-block text-xs font-semibold px-2 py-0.5 rounded-full #{if @bidding_mode == "FLEX", do: "bg-purple-100 text-purple-700", else: "bg-[#FFFBEB] text-[#181F27]"}"}>
+                  <%= @bidding_mode %>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1">Title Status</p>
+            <p class="text-sm text-[#181F27]"><%= if @title_status == "", do: "—", else: @title_status %></p>
+          </div>
+          <%= if @hoa_items != [] do %>
+            <div class="bg-gray-50 rounded-xl p-4">
+              <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">HOA & Monthly</p>
+              <div class="flex flex-wrap gap-1.5">
+                <%= for item <- @hoa_items do %>
+                  <span class="text-xs bg-white border border-gray-200 rounded-lg px-2 py-1">
+                    <%= item.name %><%= if item.amount != "", do: " — $#{item.amount}/mo", else: "" %>
+                  </span>
+                <% end %>
+              </div>
+              <%= if @utilities_monthly != "" do %>
+                <p class="text-xs text-gray-500 mt-2">Utilities est. $<%= @utilities_monthly %>/mo</p>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+
+        <%!-- Terms --%>
+        <div class="space-y-3 mb-6">
+          <h3 class="text-sm font-semibold text-[#181F27]">Certifications</h3>
+
+          <button type="button" phx-click="toggle_term" phx-value-term="accuracy"
+            class="w-full flex items-start gap-3 text-left p-3 rounded-xl hover:bg-gray-50 transition-colors">
+            <span class={"mt-0.5 w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition-colors #{if @term_accuracy, do: "bg-[#FFD20A] border-[#FFD20A]", else: "border-gray-300 bg-white"}"}>
+              <%= if @term_accuracy do %><span class="text-[#181F27] text-xs font-bold leading-none">✓</span><% end %>
+            </span>
+            <span class="text-sm text-gray-700">I certify that all information provided is accurate and truthful to the best of my knowledge.</span>
+          </button>
+
+          <button type="button" phx-click="toggle_term" phx-value-term="authority"
+            class="w-full flex items-start gap-3 text-left p-3 rounded-xl hover:bg-gray-50 transition-colors">
+            <span class={"mt-0.5 w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition-colors #{if @term_authority, do: "bg-[#FFD20A] border-[#FFD20A]", else: "border-gray-300 bg-white"}"}>
+              <%= if @term_authority do %><span class="text-[#181F27] text-xs font-bold leading-none">✓</span><% end %>
+            </span>
+            <span class="text-sm text-gray-700">I confirm I have the legal authority to list and sell this property.</span>
+          </button>
+
+          <button type="button" phx-click="toggle_term" phx-value-term="agreed"
+            class="w-full flex items-start gap-3 text-left p-3 rounded-xl hover:bg-gray-50 transition-colors">
+            <span class={"mt-0.5 w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition-colors #{if @term_agreed, do: "bg-[#FFD20A] border-[#FFD20A]", else: "border-gray-300 bg-white"}"}>
+              <%= if @term_agreed do %><span class="text-[#181F27] text-xs font-bold leading-none">✓</span><% end %>
+            </span>
+            <span class="text-sm text-gray-700">I agree to the Bid Lightning Seller Terms of Service. I understand this listing will be reviewed before it is published.</span>
+          </button>
+
+          <%= if @errors[:terms] do %>
+            <p class="text-red-500 text-sm px-3"><%= @errors[:terms] %></p>
+          <% end %>
+        </div>
+
+        <%= if @errors[:submit] do %>
+          <div class="bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-700">
+            <%= @errors[:submit] %>
+          </div>
+        <% end %>
+
+        <div class="flex justify-between pt-2 border-t border-gray-100">
+          <button type="button" phx-click="back" class="px-6 py-2.5 border border-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm">
+            ← Back
+          </button>
+          <button type="button" phx-click="submit" disabled={@saving}
+            class={"px-8 py-2.5 font-semibold rounded-xl transition-colors text-sm #{if @saving, do: "bg-gray-200 text-gray-400 cursor-not-allowed", else: "bg-[#FFD20A] text-[#181F27] hover:bg-[#E6BD09]"}"}>
+            <%= if @saving, do: "Submitting...", else: "Submit for Review →" %>
+          </button>
+        </div>
+      </div>
+    <% end %>
+
+  </div>
+</div>

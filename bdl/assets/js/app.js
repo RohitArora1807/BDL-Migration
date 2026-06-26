@@ -30,6 +30,180 @@ const Hooks = {}
 Hooks.StripeIdentity = StripeIdentity
 Hooks.StripeCard = StripeCard
 
+function _geoDistanceKm([lng1, lat1], [lng2, lat2]) {
+  const R = 6371
+  const dLat = ((lat2 - lat1) * Math.PI) / 180
+  const dLng = ((lng2 - lng1) * Math.PI) / 180
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+// Both maps (small + neighborhood) geocode the same address. Cache the
+// in-flight Promise so the second mount reuses the first fetch result.
+const _geocodeCache = {}
+function _geocodeLocation(location, token) {
+  if (_geocodeCache[location]) return _geocodeCache[location]
+  const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(location)}.json?access_token=${token}&limit=1`
+  _geocodeCache[location] = fetch(url)
+    .then(r => r.json())
+    .then(data => {
+      if (!data.features || !data.features.length) throw new Error('no results')
+      return data.features[0].center
+    })
+    .catch(err => { delete _geocodeCache[location]; throw err })
+  return _geocodeCache[location]
+}
+
+// Mapbox hardcodes IDs like "shadowGradient" inside its SVG. Two maps on the
+// same page produce duplicate IDs and LiveView warns on every tick.
+// We use a MutationObserver to rename each new ID the instant Mapbox creates
+// it, prefixing it with the container's own id so both maps stay isolated.
+function _watchAndPatchMapIds(container) {
+  const prefix = container.id + '-'
+
+  function patch() {
+    container.querySelectorAll('[id]').forEach(el => {
+      if (el.id.startsWith(prefix)) return  // already patched
+      const oldId = el.id
+      const newId = prefix + oldId
+      el.id = newId
+      // Also fix any url(#oldId) references inside this container
+      container.querySelectorAll('[fill],[filter],[clip-path]').forEach(ref => {
+        for (const attr of ['fill', 'filter', 'clip-path']) {
+          const val = ref.getAttribute(attr)
+          if (val && val.includes(`#${oldId}`)) {
+            ref.setAttribute(attr, val.replaceAll(`#${oldId}`, `#${newId}`))
+          }
+        }
+      })
+    })
+  }
+
+  const observer = new MutationObserver(patch)
+  observer.observe(container, { childList: true, subtree: true })
+  patch()  // also run once immediately for anything already in the DOM
+  return observer
+}
+
+// Load Mapbox GL JS + CSS on demand (first hook to mount triggers the fetch;
+// subsequent hooks reuse the same resolved Promise — zero extra requests).
+// This removes mapbox-gl.js from the render-blocking critical path entirely.
+const _MAPBOX_VER = 'v3.4.0'
+let _mapboxReady = null
+function _loadMapbox() {
+  if (_mapboxReady) return _mapboxReady
+  if (typeof mapboxgl !== 'undefined') { _mapboxReady = Promise.resolve(); return _mapboxReady }
+  _mapboxReady = new Promise((resolve, reject) => {
+    if (!document.querySelector('link[href*="mapbox-gl.css"]')) {
+      const link = document.createElement('link')
+      link.rel = 'stylesheet'
+      link.href = `https://api.mapbox.com/mapbox-gl-js/${_MAPBOX_VER}/mapbox-gl.css`
+      document.head.appendChild(link)
+    }
+    const script = document.createElement('script')
+    script.src = `https://api.mapbox.com/mapbox-gl-js/${_MAPBOX_VER}/mapbox-gl.js`
+    script.onload = resolve
+    script.onerror = () => { _mapboxReady = null; reject() }
+    document.head.appendChild(script)
+  })
+  return _mapboxReady
+}
+
+Hooks.MapboxMap = {
+  mounted() {
+    const token = this.el.dataset.token
+    if (!token) return
+
+    // Register LiveView event handler immediately — events can arrive before the
+    // map is visible, so we guard with `if (!this._map) return` inside.
+    this.handleEvent('update_neighborhood_markers', ({ amenities, category }) => {
+      if (!this._map) return
+      this._amenityMarkers.forEach(m => m.remove())
+      this._amenityMarkers = []
+      if (!amenities || !amenities.length || category === 'none') return
+      const filtered = amenities.filter(a => a.category === category).slice(0, 10)
+      this._amenityMarkers = filtered.map(a =>
+        new mapboxgl.Marker({ color: '#2563eb' })
+          .setLngLat(a.coordinates)
+          .setPopup(new mapboxgl.Popup({ offset: 25 }).setText(`${a.name} · ${a.distance} mi`))
+          .addTo(this._map)
+      )
+    })
+
+    // Defer Mapbox init until the container is 200px from entering the viewport.
+    // This keeps Mapbox JS off the critical path and out of initial TBT.
+    const io = new IntersectionObserver(entries => {
+      if (!entries[0].isIntersecting) return
+      io.disconnect()
+      this._io = null
+      this._initMap(token)
+    }, { rootMargin: '200px 0px' })
+    io.observe(this.el)
+    this._io = io
+  },
+
+  _initMap(token) {
+    const location = this.el.dataset.location
+    const isNeighborhood = this.el.id === 'property-map-neighborhood'
+
+    _loadMapbox().then(() => {
+      mapboxgl.accessToken = token
+      const map = new mapboxgl.Map({
+        container: this.el,
+        style: 'mapbox://styles/mapbox/streets-v12',
+        center: [-80.0, 39.6],
+        zoom: 12,
+      })
+      map.addControl(new mapboxgl.NavigationControl(), 'top-right')
+      this._map = map
+      this._amenityMarkers = []
+      this._idObserver = _watchAndPatchMapIds(this.el)
+
+      if (location) {
+        _geocodeLocation(location, token)
+          .then(async ([lng, lat]) => {
+            new mapboxgl.Marker({ color: '#ef4444' })
+              .setLngLat([lng, lat])
+              .setPopup(new mapboxgl.Popup({ offset: 25 }).setText(location))
+              .addTo(map)
+            map.flyTo({ center: [lng, lat], zoom: 14, duration: 1000 })
+
+            if (!isNeighborhood) return
+
+            const CATEGORIES = ['school', 'hospital', 'park', 'grocery', 'restaurant', 'bank', 'entertainment', 'sports_facility']
+            const results = await Promise.all(
+              CATEGORIES.map(cat =>
+                fetch(`https://api.mapbox.com/search/searchbox/v1/category/${cat}?proximity=${lng},${lat}&limit=5&access_token=${token}`)
+                  .then(r => r.ok ? r.json() : { features: [] })
+                  .then(d => (d.features || [])
+                    .filter(f => f.geometry?.coordinates)
+                    .map(f => {
+                      const distKm = _geoDistanceKm([lng, lat], f.geometry.coordinates)
+                      const distMiles = Math.round((distKm / 1.60934) * 100) / 100
+                      const category = cat === 'sports_facility' ? 'sports' : cat
+                      return { name: f.properties.name, category, distance: distMiles, coordinates: f.geometry.coordinates }
+                    })
+                  )
+                  .catch(() => [])
+              )
+            )
+
+            const amenities = results.flat().sort((a, b) => a.distance - b.distance)
+            this.pushEvent('neighborhood_loaded', { amenities })
+          })
+          .catch(() => {})
+      }
+    }).catch(() => {})
+  },
+
+  destroyed() {
+    if (this._io) { this._io.disconnect(); this._io = null }
+    if (this._idObserver) { this._idObserver.disconnect(); this._idObserver = null }
+    if (this._map) { this._map.remove(); this._map = null }
+  }
+}
+
 Hooks.PhoneInput = {
   mounted() {
     this.el.addEventListener("keydown", e => {

@@ -7,5 +7,6 @@ defmodule Bdl.Properties do
     resource Bdl.Properties.PropertyInquiry
     resource Bdl.Properties.Favourite
     resource Bdl.Properties.HomepageContent
+    resource Bdl.Properties.PropertyDraft
   end
 end

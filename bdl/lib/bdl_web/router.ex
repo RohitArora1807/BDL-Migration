@@ -44,6 +44,7 @@ defmodule BdlWeb.Router do
       live "/become-a-buyer", Buyer.OnboardingLive
       live "/become-a-buyer/:step", Buyer.OnboardingLive
       live "/become-a-seller", Seller.OnboardingLive
+      live "/list-property", Properties.SubmitLive
     end
 
     # Admin-only routes
@@ -52,6 +53,7 @@ defmodule BdlWeb.Router do
       live "/admin/buyers", Admin.BuyersLive
       live "/admin/sellers", Admin.SellersLive
       live "/admin/properties", Admin.PropertiesLive
+      live "/admin/properties/:id", Admin.ReviewLive
     end
 
     # Super-admin-only routes
@@ -62,6 +64,7 @@ defmodule BdlWeb.Router do
     # Inspector portal — accessible by inspectors and admins
     live_session :inspector, on_mount: [{BdlWeb.LiveAuth, :require_inspector}] do
       live "/inspector", Inspector.PortalLive
+      live "/inspector/:id", Inspector.ReportLive
     end
 
     # Session management

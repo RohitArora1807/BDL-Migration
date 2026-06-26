@@ -1,0 +1,66 @@
+<div class="max-w-6xl mx-auto px-4 pt-24 pb-8">
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-[#181F27]">Properties</h1>
+      <p class="text-sm text-gray-500 mt-0.5">Manage the publish pipeline</p>
+    </div>
+  </div>
+
+  <%!-- Tabs --%>
+  <div class="flex gap-1 bg-gray-100 p-1 rounded-xl mb-6 w-fit">
+    <%= for {key, label} <- tabs() do %>
+      <button
+        phx-click="switch_tab"
+        phx-value-tab={key}
+        class={"px-4 py-2 rounded-lg text-sm font-medium transition-colors #{if @tab == key, do: "bg-white text-[#181F27] shadow-sm", else: "text-gray-500 hover:text-[#181F27]"}"}>
+        <%= label %>
+      </button>
+    <% end %>
+  </div>
+
+  <%!-- Table --%>
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <%= if @properties == [] do %>
+      <div class="py-16 text-center">
+        <p class="text-gray-400 text-sm">No properties in this stage</p>
+      </div>
+    <% else %>
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 border-b border-gray-100">
+          <tr>
+            <th class="text-left px-5 py-3 font-semibold text-gray-500 text-xs uppercase tracking-wide">Property</th>
+            <th class="text-left px-5 py-3 font-semibold text-gray-500 text-xs uppercase tracking-wide">Location</th>
+            <th class="text-left px-5 py-3 font-semibold text-gray-500 text-xs uppercase tracking-wide">Beds / Baths</th>
+            <th class="text-left px-5 py-3 font-semibold text-gray-500 text-xs uppercase tracking-wide">Starting Bid</th>
+            <th class="text-left px-5 py-3 font-semibold text-gray-500 text-xs uppercase tracking-wide">Status</th>
+            <th class="px-5 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          <%= for p <- @properties do %>
+            <% {badge_label, badge_class} = status_badge(p.status) %>
+            <tr class="hover:bg-gray-50 transition-colors">
+              <td class="px-5 py-4">
+                <p class="font-medium text-[#181F27] truncate max-w-[200px]"><%= p.title %></p>
+                <p class="text-xs text-gray-400 mt-0.5"><%= p.address %></p>
+              </td>
+              <td class="px-5 py-4 text-gray-600"><%= p.city %>, <%= p.state %></td>
+              <td class="px-5 py-4 text-gray-600"><%= p.beds %>bd / <%= p.baths %>ba</td>
+              <td class="px-5 py-4 text-gray-600">
+                <%= format_bid(p.starting_bid) %>
+              </td>
+              <td class="px-5 py-4">
+                <span class={"px-2 py-0.5 rounded-full text-xs font-medium #{badge_class}"}><%= badge_label %></span>
+              </td>
+              <td class="px-5 py-4 text-right">
+                <.link navigate={"/admin/properties/#{p.id}"} class="px-3 py-1.5 bg-[#FFD20A] text-[#181F27] text-xs font-semibold rounded-lg hover:bg-[#E6BD09] transition-colors">
+                  <%= if p.status == "pending_review", do: "Review", else: "View" %>
+                </.link>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </div>
+</div>

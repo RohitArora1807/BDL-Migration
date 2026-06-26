@@ -7,13 +7,13 @@ defmodule BdlWeb.PropertyComponents do
 
   def property_card(assigns) do
     ~H"""
-    <div class="bg-[#FAFAFA] border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col overflow-hidden">
+    <article class="bg-[#FAFAFA] border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col overflow-hidden">
       <div class="relative w-full h-56 sm:h-64 bg-gray-200 overflow-hidden group">
         <img
-          src={@property.image_url}
+          src={optimized_url(@property.image_url)}
           alt={@property.title}
-          width="800"
-          height="600"
+          width="500"
+          height="375"
           class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           loading={if @priority, do: "eager", else: "lazy"}
           fetchpriority={if @priority, do: "high", else: "auto"}
@@ -30,7 +30,7 @@ defmodule BdlWeb.PropertyComponents do
           <p class="text-xl sm:text-2xl font-bold text-[#303E4E]">${format_price(@property.price)}</p>
         </div>
 
-        <h4 class="text-base sm:text-lg font-bold text-[#181F27] mb-1">{@property.title}</h4>
+        <h2 class="text-base sm:text-lg font-bold text-[#181F27] mb-1">{@property.title}</h2>
 
         <p class="text-base text-[#303E4E] font-medium mb-4 flex items-center gap-1.5">
           <svg class="w-4 h-4 text-gray-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,7 +84,7 @@ defmodule BdlWeb.PropertyComponents do
           View Details
         </a>
       </div>
-    </div>
+    </article>
     """
   end
 
@@ -104,4 +104,61 @@ defmodule BdlWeb.PropertyComponents do
   def format_price(price), do: to_string(price)
 
   def format_sqft(sqft), do: format_price(sqft)
+
+  def score_label(n) when n >= 90, do: "Excellent"
+  def score_label(n) when n >= 70, do: "Good"
+  def score_label(n) when n >= 50, do: "Decent"
+  def score_label(n) when n >= 25, do: "Below Average"
+  def score_label(_), do: "Poor"
+
+  def score_color(n) when n >= 70, do: "text-green-600"
+  def score_color(n) when n >= 50, do: "text-amber-500"
+  def score_color(_), do: "text-red-500"
+
+  # Full-size image (1200px wide WebP). Uses CloudFront when BDL_CDN_URL is set,
+  # otherwise routes through images.weserv.nl (free proxy, converts PNG→WebP on the fly).
+  # Set BDL_CDN_URL=https://your-distribution.cloudfront.net to bypass the proxy.
+  def cdn_url(nil), do: nil
+  def cdn_url(url) when is_binary(url) do
+    case Application.get_env(:bdl, :cdn_url) do
+      nil -> s3_weserv(url, 1200, 82)
+      cdn -> String.replace(url, "https://bidlightning-property-images.s3.us-east-1.amazonaws.com", cdn)
+    end
+  end
+
+  # Thumbnail-size image (400px wide WebP) — for grids, gallery strips.
+  def cdn_url_thumb(nil), do: nil
+  def cdn_url_thumb(url) when is_binary(url) do
+    case Application.get_env(:bdl, :cdn_url) do
+      nil -> s3_weserv(url, 400, 75)
+      cdn -> String.replace(url, "https://bidlightning-property-images.s3.us-east-1.amazonaws.com", cdn)
+    end
+  end
+
+  # Proxies S3 images through images.weserv.nl which converts to WebP and resizes.
+  # Encodes `+` as %2B so the S3 path survives query-string parsing on weserv's side.
+  defp s3_weserv(url, width, quality) do
+    if String.contains?(url, "bidlightning-property-images.s3") do
+      bare = url
+             |> String.replace_prefix("https://", "")
+             |> String.replace("+", "%2B")
+      "https://images.weserv.nl/?url=#{bare}&w=#{width}&output=webp&q=#{quality}&fit=cover"
+    else
+      url
+    end
+  end
+
+  # Rewrites Unsplash URLs to serve WebP at card-appropriate size (500px wide).
+  # Non-Unsplash URLs pass through unchanged.
+  defp optimized_url(nil), do: nil
+  defp optimized_url(url) do
+    if String.contains?(url, "images.unsplash.com") do
+      uri = URI.parse(url)
+      query = URI.decode_query(uri.query || "")
+      optimized = Map.merge(query, %{"w" => "500", "q" => "75", "fm" => "webp"})
+      %{uri | query: URI.encode_query(optimized)} |> URI.to_string()
+    else
+      url
+    end
+  end
 end

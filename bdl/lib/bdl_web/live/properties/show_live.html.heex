@@ -1,0 +1,1176 @@
+<div phx-window-keydown={if @lightbox_open or @show_all_modal, do: "keydown"} class="mt-16 bg-[#F2F1ED] min-h-screen pb-16">
+  <%= if @property do %>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+
+      <%!-- ══ 1. IMAGE GALLERY ══ --%>
+
+      <%= if @images != [] do %>
+      <%!-- Desktop: large main + 2×2 thumbnails --%>
+      <div class="hidden md:flex gap-3 mb-6 h-[420px]">
+        <button
+          type="button"
+          class="flex-[3] relative group cursor-pointer rounded-xl overflow-hidden focus:outline-none"
+          phx-click="open_lightbox"
+          phx-value-index={@active_image_index}
+          aria-label="Open photo in lightbox"
+        >
+          <img
+            src={Enum.at(@images, @active_image_index)}
+            alt={@property[:title]}
+            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="eager"
+            fetchpriority="high"
+          />
+          <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
+        </button>
+
+        <div class="flex-[2] grid grid-cols-2 grid-rows-2 gap-3 relative">
+          <%= for {url, idx} <- Enum.with_index(Enum.slice(@thumb_images, 1, 4)) do %>
+            <button
+              type="button"
+              class={["relative group cursor-pointer rounded-xl overflow-hidden focus:outline-none",
+                if(@active_image_index == idx + 1, do: "ring-2 ring-[#FFD20A]", else: "")]}
+              phx-click="set_image"
+              phx-value-index={idx + 1}
+              aria-label={"View photo #{idx + 2}"}
+            >
+              <img
+                src={url}
+                alt={"Photo #{idx + 2}"}
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                loading="lazy"
+              />
+              <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
+            </button>
+          <% end %>
+          <button
+            type="button"
+            phx-click="open_all_modal"
+            class="absolute bottom-3 right-3 bg-white border border-gray-200 text-[#181F27] text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50 shadow-sm"
+          >
+            Show all photos
+          </button>
+        </div>
+      </div>
+
+      <%!-- Mobile gallery --%>
+      <div class="md:hidden mb-4">
+        <div class="relative aspect-[4/3] rounded-xl overflow-hidden">
+          <img
+            src={Enum.at(@images, @active_image_index)}
+            alt={@property[:title]}
+            class="w-full h-full object-cover"
+            loading="eager"
+            fetchpriority="high"
+          />
+          <div class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
+            <%= for {_url, idx} <- Enum.with_index(@images) do %>
+              <button type="button" phx-click="set_image" phx-value-index={idx}
+                class={["w-2 h-2 rounded-full", if(idx == @active_image_index, do: "bg-white", else: "bg-white/40")]}
+              />
+            <% end %>
+          </div>
+          <button type="button" phx-click="open_all_modal"
+            class="absolute top-3 right-3 bg-white/90 text-[#181F27] text-xs font-semibold px-2.5 py-1 rounded-lg">
+            {length(@images)} photos
+          </button>
+        </div>
+      </div>
+      <% else %>
+      <%!-- No images placeholder --%>
+      <div class="hidden md:flex gap-3 mb-6 h-[420px]">
+        <div class="flex-[3] relative rounded-xl overflow-hidden bg-gray-100 flex items-center justify-center">
+          <div class="text-center">
+            <svg class="w-16 h-16 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <p class="text-sm text-gray-400">Photos coming soon</p>
+          </div>
+        </div>
+        <div class="flex-[2] grid grid-cols-2 grid-rows-2 gap-3">
+          <%= for _ <- 1..4 do %>
+            <div class="rounded-xl bg-gray-100"></div>
+          <% end %>
+        </div>
+      </div>
+      <div class="md:hidden mb-4">
+        <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-gray-100 flex items-center justify-center">
+          <div class="text-center">
+            <svg class="w-12 h-12 text-gray-300 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <p class="text-sm text-gray-400">Photos coming soon</p>
+          </div>
+        </div>
+      </div>
+      <% end %>
+
+      <%!-- ══ 2. TITLE + ADDRESS HEADER ══ --%>
+      <div class="mb-5">
+        <h1 class="text-2xl md:text-3xl font-bold text-[#181F27] mb-1">{@property[:title]}</h1>
+        <p class="text-sm text-[#303E4E] flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          {@property[:address]}, {@property[:city]}, {@property[:state]} {@property[:zip]}
+        </p>
+      </div>
+
+      <%!-- ══ 3. BID SECTION — 3-col layout matching legacy ══ --%>
+      <section class="mb-6 bg-white rounded-xl border border-gray-200 px-6 py-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-6">
+
+          <%!-- Left: price + address --%>
+          <div>
+            <p class="text-sm text-gray-500 font-medium uppercase tracking-wide mb-1">
+              <%= if @property[:pricing][:bid_count] > 0, do: "Highest Bid", else: "Starting Bid" %>
+            </p>
+            <p class="text-5xl font-bold text-[#181F27] leading-none">
+              ${format_price(@property[:pricing][:current_bid])}
+            </p>
+            <p class="mt-2 text-sm text-gray-500">
+              {@property[:address]}, {@property[:city]}, {@property[:state]}
+            </p>
+            <p class="mt-1 text-xs text-gray-400">{@property[:pricing][:bid_count]} bids · min. increment ${format_price(@property[:pricing][:bid_increment])}</p>
+          </div>
+
+          <%!-- Center: countdown --%>
+          <div class="flex justify-center">
+            <%= if !@countdown.expired do %>
+              <div class="text-center">
+                <p class="text-xs text-gray-500 uppercase tracking-wide font-semibold mb-2">Time Remaining</p>
+                <div class="flex gap-2">
+                  <div class="text-center bg-[#181F27] text-white rounded-lg px-3 py-2 min-w-[52px]">
+                    <p class="text-2xl font-bold leading-none tabular-nums">{@countdown.days}</p>
+                    <p class="text-[10px] mt-1 opacity-70 uppercase">Days</p>
+                  </div>
+                  <div class="text-center bg-[#181F27] text-white rounded-lg px-3 py-2 min-w-[52px]">
+                    <p class="text-2xl font-bold leading-none tabular-nums">{String.pad_leading(to_string(@countdown.hours), 2, "0")}</p>
+                    <p class="text-[10px] mt-1 opacity-70 uppercase">Hrs</p>
+                  </div>
+                  <div class="text-center bg-[#181F27] text-white rounded-lg px-3 py-2 min-w-[52px]">
+                    <p class="text-2xl font-bold leading-none tabular-nums">{String.pad_leading(to_string(@countdown.minutes), 2, "0")}</p>
+                    <p class="text-[10px] mt-1 opacity-70 uppercase">Mins</p>
+                  </div>
+                  <div class="text-center bg-[#181F27] text-white rounded-lg px-3 py-2 min-w-[52px]">
+                    <p class="text-2xl font-bold leading-none tabular-nums">{String.pad_leading(to_string(@countdown.seconds), 2, "0")}</p>
+                    <p class="text-[10px] mt-1 opacity-70 uppercase">Secs</p>
+                  </div>
+                </div>
+              </div>
+            <% else %>
+              <div class="inline-flex items-center gap-2 bg-red-50 text-red-600 px-4 py-2 rounded-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span class="text-sm font-semibold">Bidding Closed</span>
+              </div>
+            <% end %>
+          </div>
+
+          <%!-- Right: CTAs --%>
+          <div class="flex flex-col gap-2">
+            <button type="button"
+              class="w-full bg-[#FFD20A] hover:bg-[#E6BD09] text-[#181F27] font-bold px-5 py-3 rounded-lg text-sm transition-colors">
+              Place Bid
+            </button>
+            <button type="button"
+              class="w-full bg-[#303E4E] hover:bg-[#232f3d] text-white font-semibold px-5 py-3 rounded-lg text-sm transition-colors">
+              Book a Showing
+            </button>
+            <button type="button"
+              class="w-full text-center text-sm text-gray-500 hover:text-[#303E4E] underline underline-offset-2 py-1 transition-colors">
+              Ask a Question
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <%!-- ══ 4. KEY PROPERTY FEATURES + MAP + BIDDING TERMS ══ --%>
+      <section class="mb-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <%!-- Left 2 cols: key features + map --%>
+        <div class="lg:col-span-2 space-y-3">
+
+          <%!-- Key Property Features card --%>
+          <div class="bg-white rounded-lg p-6 border border-[#E5E7EB]">
+            <h2 class="text-2xl font-bold text-[#181F27] mb-6">Key Property Features</h2>
+            <%!-- Desktop: centered icon + value + label --%>
+            <div class="hidden md:grid grid-cols-4 gap-4">
+              <div class="text-center">
+                <div class="w-10 h-10 flex items-center justify-center mx-auto mb-2">
+                  <svg class="w-6 h-6 text-[#181F27]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                  </svg>
+                </div>
+                <p class="text-3xl leading-none font-bold text-[#181F27]">{@property[:basics][:bedrooms]}</p>
+                <p class="text-sm leading-tight text-[#4B5563] mt-1">Bedrooms</p>
+              </div>
+              <div class="text-center">
+                <div class="w-10 h-10 flex items-center justify-center mx-auto mb-2">
+                  <svg class="w-6 h-6 text-[#181F27]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h18M3 13V9a2 2 0 012-2h14a2 2 0 012 2v4M3 13l1 6h16l1-6M8 13V7M12 13V7M16 13V7"/>
+                  </svg>
+                </div>
+                <p class="text-3xl leading-none font-bold text-[#181F27]">{@property[:basics][:bathrooms]}</p>
+                <p class="text-sm leading-tight text-[#4B5563] mt-1">Bathrooms</p>
+              </div>
+              <div class="text-center">
+                <div class="w-10 h-10 flex items-center justify-center mx-auto mb-2">
+                  <svg class="w-6 h-6 text-[#181F27]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                  </svg>
+                </div>
+                <p class="text-3xl leading-none font-bold text-[#181F27]">{format_sqft(@property[:basics][:sqft])}</p>
+                <p class="text-sm leading-tight text-[#4B5563] mt-1">Sq Ft</p>
+              </div>
+              <div class="text-center">
+                <div class="w-10 h-10 flex items-center justify-center mx-auto mb-2">
+                  <svg class="w-6 h-6 text-[#181F27]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+                <p class="text-3xl leading-none font-bold text-[#181F27]">{@property[:year_built]}</p>
+                <p class="text-sm leading-tight text-[#4B5563] mt-1">Year Built</p>
+              </div>
+            </div>
+            <%!-- Mobile: 2×2 border cards with icon --%>
+            <div class="grid grid-cols-2 gap-3 md:hidden">
+              <div class="bg-white border border-gray-200 rounded-lg p-4 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+                <div>
+                  <p class="text-xl font-bold text-[#181F27] leading-none">{@property[:basics][:bedrooms]}</p>
+                  <p class="text-[11px] uppercase font-bold text-gray-500 tracking-tight mt-0.5">Bedrooms</p>
+                </div>
+              </div>
+              <div class="bg-white border border-gray-200 rounded-lg p-4 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h18M3 13V9a2 2 0 012-2h14a2 2 0 012 2v4M3 13l1 6h16l1-6M8 13V7M12 13V7M16 13V7"/>
+                </svg>
+                <div>
+                  <p class="text-xl font-bold text-[#181F27] leading-none">{@property[:basics][:bathrooms]}</p>
+                  <p class="text-[11px] uppercase font-bold text-gray-500 tracking-tight mt-0.5">Bathrooms</p>
+                </div>
+              </div>
+              <div class="bg-white border border-gray-200 rounded-lg p-4 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+                <div>
+                  <p class="text-xl font-bold text-[#181F27] leading-none">{format_sqft(@property[:basics][:sqft])}</p>
+                  <p class="text-[11px] uppercase font-bold text-gray-500 tracking-tight mt-0.5">Sq Ft</p>
+                </div>
+              </div>
+              <div class="bg-white border border-gray-200 rounded-lg p-4 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                <div>
+                  <p class="text-xl font-bold text-[#181F27] leading-none">{@property[:year_built]}</p>
+                  <p class="text-[11px] uppercase font-bold text-gray-500 tracking-tight mt-0.5">Year Built</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Small map --%>
+          <div class="bg-white border border-gray-200 rounded-xl overflow-hidden" style="height:185px">
+            <div id="property-map-small"
+              phx-hook="MapboxMap"
+              phx-update="ignore"
+              data-token={@mapbox_token}
+              data-location={@map_address}
+              style="width:100%;height:100%">
+            </div>
+          </div>
+        </div>
+
+        <%!-- Right 1 col: Bidding Terms --%>
+        <div class="hidden md:flex flex-col bg-white border-2 border-[#FFD20A] rounded-xl p-5">
+          <h3 class="text-xl font-bold text-[#181F27] mb-5">Bidding Terms &amp; Conditions</h3>
+          <h4 class="text-sm font-semibold text-[#181F27] mb-2">Important Bidding Rules</h4>
+          <ul class="space-y-2 mb-5">
+            <%= for rule <- (@property[:bidding_config][:terms][:important_rules] || []) do %>
+              <li class="flex gap-2 text-sm text-[#181F27] leading-5">
+                <span class="shrink-0 mt-0.5">•</span><span>{rule}</span>
+              </li>
+            <% end %>
+          </ul>
+          <h4 class="text-sm font-semibold text-[#181F27] mb-2">Financing Information</h4>
+          <p class="text-sm text-[#181F27] leading-5 flex-1">{@property[:bidding_config][:terms][:financing_info]}</p>
+          <button type="button" class="w-full text-center text-sm text-[#181F27] underline underline-offset-2 mt-5 hover:opacity-70 transition-opacity">
+            Ask a Question
+          </button>
+        </div>
+
+        <%!-- Mobile bidding terms --%>
+        <div class="md:hidden bg-white border border-[#FFD20A] rounded-xl p-4">
+          <h3 class="text-base font-bold text-[#181F27] mb-3">Bidding Terms</h3>
+          <ul class="space-y-1.5">
+            <%= for rule <- (@property[:bidding_config][:terms][:important_rules] || []) do %>
+              <li class="flex gap-2 text-xs text-[#181F27] leading-5">
+                <span class="shrink-0">•</span><span>{rule}</span>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      </section>
+
+      <%!-- ══ 5. PROPERTY DESCRIPTION ══ --%>
+      <section class="mb-6">
+        <div class="bg-white rounded-xl p-6 border border-gray-200 overflow-hidden">
+          <h2 class="text-xl font-bold text-[#181F27] mb-4">Property Description</h2>
+
+          <%!-- Mobile: line-clamp + show more --%>
+          <div class="md:hidden">
+            <p class={["text-sm text-gray-600 leading-relaxed whitespace-pre-wrap break-words", if(!@description_expanded, do: "line-clamp-3", else: "")]}>
+              {@property[:basics][:description]}
+            </p>
+            <button type="button" phx-click="toggle_description"
+              class="mt-2 text-[#181F27] text-xs font-bold flex items-center gap-1 uppercase tracking-wider">
+              {if @description_expanded, do: "SHOW LESS", else: "SHOW MORE"}
+              <svg class={["w-4 h-4 transition-transform", if(@description_expanded, do: "rotate-180", else: "")]} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+          </div>
+
+          <%!-- Desktop: fade + show all --%>
+          <div class="hidden md:flex flex-col overflow-hidden">
+            <div class={["relative overflow-hidden", if(!@description_expanded, do: "max-h-[120px]", else: "")]}>
+              <p class="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap break-words">{@property[:basics][:description]}</p>
+              <%= if !@description_expanded do %>
+                <div class="pointer-events-none absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-white to-transparent" />
+              <% end %>
+            </div>
+            <div class="mt-3 flex justify-end">
+              <button type="button" phx-click="toggle_description"
+                class="text-sm text-[#181F27] underline underline-offset-2 hover:opacity-70">
+                {if @description_expanded, do: "Show less", else: "Show all"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <%!-- ══ 6. PROPERTY DETAILS ══ --%>
+      <% inf  = @property[:interior_features] || %{} %>
+      <% bb   = inf[:bedrooms_and_bathrooms] || %{} %>
+      <% bld  = @property[:building] || %{} %>
+      <% kit  = @property[:kitchen] || %{} %>
+      <% bas  = @property[:basement] || %{} %>
+      <% lau  = @property[:laundry] || %{} %>
+      <% upd  = @property[:major_updates] || %{} %>
+      <% prk  = @property[:parking_details] || %{} %>
+      <% utl  = @property[:utilities_details] || %{} %>
+      <% eqp  = @property[:equipment_details] || %{} %>
+      <% ext  = @property[:exterior_features] || %{} %>
+      <% con  = @property[:construction] || %{} %>
+      <% ifl  = @property[:interior_features_list] || [] %>
+      <% efl  = @property[:exterior_features_list] || [] %>
+      <section class="md:bg-white rounded-lg md:p-3 mb-6 md:border border-[#D9DEE5]">
+        <h2 class="text-[18px] md:text-xl font-bold text-[#181F27] py-1.5 md:px-2 mb-2">Property Details</h2>
+
+        <%!-- Interior — always visible --%>
+        <div class="border border-[#D9DEE5] rounded mb-3 overflow-hidden">
+          <div class="bg-[#C8D3DF] px-3 py-2">
+            <h3 class="text-base font-semibold text-[#181F27]">Interior</h3>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#D9DEE5]">
+            <div class="px-4 py-3">
+              <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Bedrooms &amp; Bathrooms</h4>
+              <ul class="space-y-0.5">
+                <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Bedrooms: {bb[:bedrooms]}</span></li>
+                <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Full Baths: {bb[:full_baths]}</span></li>
+                <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Half Baths: {bb[:half_baths] || "0"}</span></li>
+                <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Livable Area: {inf[:total_livable_area]}</span></li>
+              </ul>
+            </div>
+            <div class="px-4 py-3">
+              <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Heating &amp; Cooling</h4>
+              <ul class="space-y-0.5">
+                <%= if get_in(inf, [:heating, :type]) not in [nil, ""] do %>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Heat: {get_in(inf, [:heating, :type])}</span></li>
+                <% end %>
+                <%= if get_in(inf, [:cooling, :type]) not in [nil, ""] do %>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Cool: {get_in(inf, [:cooling, :type])}</span></li>
+                <% end %>
+              </ul>
+            </div>
+            <div class="px-4 py-3">
+              <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Flooring &amp; Appliances</h4>
+              <ul class="space-y-0.5">
+                <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Flooring: {inf[:flooring]}</span></li>
+                <%= if get_in(inf, [:appliances, :included]) not in [nil, ""] do %>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{get_in(inf, [:appliances, :included])}</span></li>
+                <% end %>
+              </ul>
+            </div>
+            <div class="px-4 py-3">
+              <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Basement &amp; Fireplaces</h4>
+              <ul class="space-y-0.5">
+                <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Basement: {bas[:condition] || "None"}</span></li>
+                <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Fireplaces: {if (@property[:fireplaces] || []) == [], do: "None", else: length(@property[:fireplaces])}</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <%!-- Other Amenities — always visible --%>
+        <% oa = @property[:other_amenities] || [] %>
+        <%= if oa != [] do %>
+          <div class="border border-[#D9DEE5] rounded mb-3 overflow-hidden">
+            <div class="bg-[#C8D3DF] px-3 py-2">
+              <h3 class="text-base font-semibold text-[#181F27]">Other Amenities</h3>
+            </div>
+            <div class="px-4 py-3 flex flex-wrap gap-2">
+              <%= for amenity <- oa do %>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-[#181F27] border border-[#D9DEE5]">{amenity}</span>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+
+        <%= if @features_expanded do %>
+          <%!-- Building Structure --%>
+          <div class="border border-[#D9DEE5] rounded mb-3 overflow-hidden">
+            <div class="bg-[#C8D3DF] px-3 py-2">
+              <h3 class="text-base font-semibold text-[#181F27]">Building Structure</h3>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#D9DEE5]">
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Home Type</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{bld[:home_type] || con[:home_type]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Year Built: {@property[:year_built]}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Structure</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Stories: {bld[:stories]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Ceiling: {bld[:ceiling_height]}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Foundation &amp; Materials</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Foundation: {bld[:foundation_type]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Siding: {con[:materials]}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Location</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Region: {@property[:community_features][:region]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Type: <span class="capitalize">{@property[:property_type]}</span></span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Kitchen & Laundry --%>
+          <div class="border border-[#D9DEE5] rounded mb-3 overflow-hidden">
+            <div class="bg-[#C8D3DF] px-3 py-2">
+              <h3 class="text-base font-semibold text-[#181F27]">Kitchen &amp; Laundry</h3>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#D9DEE5]">
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Kitchen Details</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Level: {kit[:level]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Countertop: {kit[:countertop]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Flooring: {kit[:flooring]}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Kitchen Appliances</h4>
+                <ul class="space-y-0.5">
+                  <%= for app <- (kit[:appliances] || []) do %>
+                    <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{app}</span></li>
+                  <% end %>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Laundry</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Location: {lau[:location]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Setup: {lau[:setup]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>W/D Incl.: {if lau[:washer_dryer_included], do: "Yes", else: "No"}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Basement</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Condition: {bas[:condition] || "—"}</span></li>
+                  <%= if bas[:sqft] do %>
+                    <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Size: {bas[:sqft]} sqft</span></li>
+                  <% end %>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Walkout: {if bas[:walkout], do: "Yes", else: "No"}</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Utilities & Equipment --%>
+          <div class="border border-[#D9DEE5] rounded mb-3 overflow-hidden">
+            <div class="bg-[#C8D3DF] px-3 py-2">
+              <h3 class="text-base font-semibold text-[#181F27]">Utilities &amp; Equipment</h3>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#D9DEE5]">
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Utilities</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Electric: {utl[:electricity]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Water: {utl[:water_source]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Sewer: {utl[:sewer]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Gas: {utl[:gas]}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Internet</h4>
+                <ul class="space-y-0.5">
+                  <%= for svc <- (utl[:internet] || []) do %>
+                    <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{svc}</span></li>
+                  <% end %>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Heating &amp; Cooling Equip.</h4>
+                <ul class="space-y-0.5">
+                  <%= for h <- (eqp[:heating] || []) do %>
+                    <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{h}</span></li>
+                  <% end %>
+                  <%= for c <- (eqp[:cooling] || []) do %>
+                    <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{c}</span></li>
+                  <% end %>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Other Equipment</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Water Heater: {eqp[:water_heater]}</span></li>
+                  <%= for eq <- (eqp[:other_equipment] || []) do %>
+                    <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{eq}</span></li>
+                  <% end %>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Parking & Exterior --%>
+          <div class="border border-[#D9DEE5] rounded mb-3 overflow-hidden">
+            <div class="bg-[#C8D3DF] px-3 py-2">
+              <h3 class="text-base font-semibold text-[#181F27]">Parking &amp; Exterior</h3>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#D9DEE5]">
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Parking</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Garage: {prk[:garage_type] || "None"}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Spaces: {prk[:spaces] || get_in(ext, [:parking, :total_spaces])}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Driveway: {prk[:driveway_surface]}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Exterior</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Siding: {ext[:exterior]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Parking: {get_in(ext, [:parking, :features])}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Lot</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{ext[:lot_size]}</span></li>
+                  <li class="text-sm text-[#4B5563] font-mono text-xs leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Parcel: {ext[:parcel_number]}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Exterior Features</h4>
+                <ul class="space-y-0.5">
+                  <%= for f <- efl do %>
+                    <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{f}</span></li>
+                  <% end %>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Recent Updates --%>
+          <div class="border border-[#D9DEE5] rounded mb-3 overflow-hidden">
+            <div class="bg-[#C8D3DF] px-3 py-2">
+              <h3 class="text-base font-semibold text-[#181F27]">Recent Updates</h3>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#D9DEE5]">
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Roof</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Year: {upd[:roof_year]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Material: {upd[:roof_material]}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">HVAC &amp; Kitchen</h4>
+                <ul class="space-y-0.5">
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>HVAC: {upd[:hvac_year]}</span></li>
+                  <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>Kitchen: {upd[:kitchen_year]}</span></li>
+                </ul>
+              </div>
+              <div class="px-4 py-3 lg:col-span-2">
+                <h4 class="text-sm font-semibold text-[#181F27] mb-1.5">Other Updates</h4>
+                <ul class="space-y-0.5">
+                  <%= for u <- (upd[:custom_updates] || []) do %>
+                    <li class="text-sm text-[#4B5563] leading-relaxed flex gap-1"><span class="shrink-0">•</span><span>{u}</span></li>
+                  <% end %>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Interior Features List (tags) --%>
+          <%= if ifl != [] do %>
+            <div class="border border-[#D9DEE5] rounded mb-3 overflow-hidden">
+              <div class="bg-[#C8D3DF] px-3 py-2">
+                <h3 class="text-base font-semibold text-[#181F27]">Interior Features</h3>
+              </div>
+              <div class="px-4 py-3 flex flex-wrap gap-2">
+                <%= for feat <- ifl do %>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-[#181F27] border border-[#D9DEE5]">{feat}</span>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        <% end %>
+
+        <button type="button" phx-click="toggle_features"
+          class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#181F27] hover:text-[#303E4E] transition-colors">
+          <svg class={["w-4 h-4 transition-transform", if(@features_expanded, do: "rotate-180", else: "")]} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+          {if @features_expanded, do: "Show less details", else: "Show more details"}
+        </button>
+      </section>
+
+      <%!-- ══ 7. LIGHTNING SCORE ══ --%>
+      <% ls = @property[:lightning_score] || %{} %>
+      <% ls_score = ls["overall"] %>
+      <% ls_notes = ls["notes"] %>
+      <section class="mb-6" style="content-visibility:auto;contain-intrinsic-size:auto 250px">
+        <div class="bg-white rounded-xl border border-gray-200 p-6">
+          <h2 class="text-xl font-bold text-[#181F27] mb-5">Lightning Score</h2>
+          <%= if ls_score do %>
+            <div class="flex flex-col sm:flex-row items-center gap-6">
+              <div class="text-center shrink-0">
+                <p class="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1">Inspector Score</p>
+                <p class="text-6xl font-bold text-green-600 leading-none">{ls_score}</p>
+                <p class="text-xs text-gray-400 mt-1">out of 10</p>
+              </div>
+              <%= if ls_notes && ls_notes != "" do %>
+                <div class="flex-1 bg-gray-50 rounded-xl p-4">
+                  <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Notes</p>
+                  <p class="text-sm text-[#181F27] leading-relaxed">{ls_notes}</p>
+                </div>
+              <% end %>
+            </div>
+          <% else %>
+            <p class="text-sm text-gray-400 italic">Lightning Score not yet available for this property.</p>
+          <% end %>
+        </div>
+      </section>
+
+      <%!-- ══ 8. NEIGHBORHOOD & LOCAL DATA ══ --%>
+      <% cat_display = %{"grocery" => "Grocery store", "restaurant" => "Restaurant", "park" => "Park",
+                         "school" => "School", "hospital" => "Hospital", "bank" => "Bank",
+                         "entertainment" => "Entertainment", "sports" => "Sports & Recreation"} %>
+      <section class="md:bg-white md:border md:border-[#E5E7EB] md:rounded-lg md:p-6 mb-6">
+        <h2 class="text-[18px] md:text-xl font-bold text-[#181F27] mb-4 md:mb-6">Neighborhood &amp; Local Data</h2>
+
+        <%!-- Large map --%>
+        <div class="mb-4 md:mb-6 bg-gray-100 border border-gray-200 rounded-lg overflow-hidden" style="height:300px">
+          <div id="property-map-neighborhood"
+            phx-hook="MapboxMap"
+            phx-update="ignore"
+            data-token={@mapbox_token}
+            data-location={@map_address}
+            style="width:100%;height:100%">
+          </div>
+        </div>
+
+        <%!-- Tabs --%>
+        <div class="flex border-b border-gray-200 mb-4 overflow-x-auto" style="scrollbar-width: none">
+          <%= for tab <- ["Places", "Schools", "Transit", "Other"] do %>
+            <button type="button"
+              phx-click="set_neighborhood_tab"
+              phx-value-tab={tab}
+              class={[
+                "py-2 px-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
+                if(@neighborhood_tab == tab, do: "border-[#181F27] text-[#181F27]", else: "border-transparent text-gray-500 hover:text-gray-700")
+              ]}
+            >
+              {tab}
+            </button>
+          <% end %>
+        </div>
+
+        <%!-- ── PLACES TAB ── --%>
+        <%= if @neighborhood_tab == "Places" do %>
+          <div class="flex gap-2 overflow-x-auto pb-3 mb-4" style="scrollbar-width: none">
+            <%= for {label, emoji, cat} <- [
+              {"Grocery", "🛒", "grocery"}, {"Food & Drink", "🍴", "restaurant"},
+              {"Parks", "🌳", "park"}, {"Shopping", "🛍️", "shopping"},
+              {"Entertainment", "🎭", "entertainment"}, {"Emergency", "🚨", "hospital"},
+              {"Sports & Rec", "⚽", "sports"}, {"Bank", "🏦", "bank"}
+            ] do %>
+              <button type="button"
+                phx-click="set_neighborhood_pill"
+                phx-value-pill={cat}
+                class={[
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm whitespace-nowrap transition-colors",
+                  if(@neighborhood_pill == cat, do: "bg-[#181F27] text-white border-[#181F27]", else: "bg-white text-[#181F27] border-gray-300 hover:border-gray-400")
+                ]}
+              >
+                <span>{emoji}</span><span>{label}</span>
+              </button>
+            <% end %>
+          </div>
+
+          <%!-- Use live Mapbox data if available, else fall back to static JSON --%>
+          <% live_places = Enum.filter(@neighborhood_amenities, fn a ->
+              pill = @neighborhood_pill
+              (is_map(a) && Map.get(a, "category") == pill) ||
+              (is_map(a) && Map.get(a, :category) == pill)
+            end)
+          %>
+          <% static_places = Enum.filter(@property[:neighborhood][:places] || [], fn p -> p[:category] == @neighborhood_pill end) %>
+          <% places = if live_places != [], do: live_places, else: static_places %>
+
+          <%= if places == [] do %>
+            <p class="text-sm text-gray-500 py-4">No results found for this category.</p>
+          <% else %>
+            <%!-- Mobile --%>
+            <div class="md:hidden divide-y divide-gray-100">
+              <%= for place <- places do %>
+                <% name = Map.get(place, "name") || place[:name] %>
+                <% cat  = Map.get(place, "category") || place[:category] %>
+                <% dist = Map.get(place, "distance") || place[:distance] %>
+                <div class="flex justify-between items-center py-3">
+                  <div>
+                    <p class="text-sm font-semibold text-[#181F27]">{name}</p>
+                    <p class="text-xs text-gray-500 mt-0.5">{Map.get(cat_display, cat, String.capitalize(cat || ""))}</p>
+                  </div>
+                  <span class="text-xs font-bold text-[#181F27] whitespace-nowrap ml-4">
+                    {if is_float(dist), do: "#{dist} mi", else: dist}
+                  </span>
+                </div>
+              <% end %>
+            </div>
+            <%!-- Desktop: 2-col --%>
+            <% pairs = Enum.chunk_every(places, 2) %>
+            <div class="hidden md:block divide-y divide-gray-100">
+              <%= for pair <- pairs do %>
+                <% left  = Enum.at(pair, 0) %>
+                <% right = Enum.at(pair, 1) %>
+                <div class="flex divide-x divide-gray-100">
+                  <div class="flex-1 flex justify-between items-start py-3 pr-6">
+                    <div>
+                      <p class="text-sm font-semibold text-[#181F27]">{Map.get(left, "name") || left[:name]}</p>
+                      <% lcat = Map.get(left, "category") || left[:category] %>
+                      <p class="text-xs text-gray-500 mt-0.5">{Map.get(cat_display, lcat, String.capitalize(lcat || ""))}</p>
+                    </div>
+                    <% ldist = Map.get(left, "distance") || left[:distance] %>
+                    <span class="text-sm text-gray-500 whitespace-nowrap ml-4">
+                      {if is_float(ldist), do: "#{ldist} miles", else: ldist}
+                    </span>
+                  </div>
+                  <%= if right do %>
+                    <div class="flex-1 flex justify-between items-start py-3 pl-6">
+                      <div>
+                        <p class="text-sm font-semibold text-[#181F27]">{Map.get(right, "name") || right[:name]}</p>
+                        <% rcat = Map.get(right, "category") || right[:category] %>
+                        <p class="text-xs text-gray-500 mt-0.5">{Map.get(cat_display, rcat, String.capitalize(rcat || ""))}</p>
+                      </div>
+                      <% rdist = Map.get(right, "distance") || right[:distance] %>
+                      <span class="text-sm text-gray-500 whitespace-nowrap ml-4">
+                        {if is_float(rdist), do: "#{rdist} miles", else: rdist}
+                      </span>
+                    </div>
+                  <% else %>
+                    <div class="flex-1 pl-6" />
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%!-- ── SCHOOLS TAB ── --%>
+        <%= if @neighborhood_tab == "Schools" do %>
+          <% live_schools = Enum.filter(@neighborhood_amenities, fn a ->
+              (is_map(a) && Map.get(a, "category") == "school") ||
+              (is_map(a) && Map.get(a, :category) == "school")
+            end)
+          %>
+          <% static_schools = Enum.filter(@property[:neighborhood][:places] || [], fn p -> p[:category] == "school" end) %>
+          <% schools = if live_schools != [], do: live_schools, else: static_schools %>
+          <%= if schools == [] do %>
+            <p class="text-sm text-gray-500 py-4">No school data available.</p>
+          <% else %>
+            <div class="divide-y divide-gray-100">
+              <%= for school <- schools do %>
+                <% sname = Map.get(school, "name") || school[:name] %>
+                <% sdist = Map.get(school, "distance") || school[:distance] %>
+                <div class="flex justify-between items-center py-3">
+                  <div>
+                    <p class="text-sm font-semibold text-[#181F27]">{sname}</p>
+                    <p class="text-xs text-gray-500 mt-0.5">School</p>
+                  </div>
+                  <span class="text-sm font-bold text-[#181F27] whitespace-nowrap ml-4">
+                    {if is_float(sdist), do: "#{sdist} miles", else: sdist}
+                  </span>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%!-- ── TRANSIT TAB ── --%>
+        <%= if @neighborhood_tab == "Transit" do %>
+          <% ws = @property[:neighborhood][:walk_score] || 0 %>
+          <% bs = @property[:neighborhood][:bike_score] || 0 %>
+          <% ts = @property[:neighborhood][:transit_score] || 0 %>
+          <div class="divide-y divide-gray-100">
+            <div class="flex justify-between items-start py-3">
+              <div>
+                <p class="text-sm font-semibold text-[#181F27]">Walk Score</p>
+                <p class="text-xs text-gray-500 mt-0.5">{score_label(ws)}</p>
+              </div>
+              <span class={["text-sm font-semibold whitespace-nowrap ml-4", score_color(ws)]}>{ws}/100</span>
+            </div>
+            <div class="flex justify-between items-start py-3">
+              <div>
+                <p class="text-sm font-semibold text-[#181F27]">Bike Score</p>
+                <p class="text-xs text-gray-500 mt-0.5">{score_label(bs)}</p>
+              </div>
+              <span class={["text-sm font-semibold whitespace-nowrap ml-4", score_color(bs)]}>{bs}/100</span>
+            </div>
+            <div class="flex justify-between items-start py-3">
+              <div>
+                <p class="text-sm font-semibold text-[#181F27]">Public Transit Score</p>
+                <p class="text-xs text-gray-500 mt-0.5">{score_label(ts)}</p>
+              </div>
+              <span class={["text-sm font-semibold whitespace-nowrap ml-4", score_color(ts)]}>{ts}/100</span>
+            </div>
+            <div class="flex items-center py-3">
+              <a href={@property[:neighborhood][:projections_url] || "#"}
+                target="_blank" rel="noopener noreferrer"
+                class="flex items-center gap-1.5 text-sm text-[#181F27] underline underline-offset-2 hover:opacity-70">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                </svg>
+                View 30-year Projections
+              </a>
+            </div>
+          </div>
+        <% end %>
+
+        <%!-- ── OTHER TAB ── --%>
+        <%= if @neighborhood_tab == "Other" do %>
+          <% ld  = @property[:neighborhood][:local_details] || %{} %>
+          <% mun = @property[:neighborhood][:municipal] || %{} %>
+          <% safety = ld[:safety_index] || 0 %>
+
+          <%!-- Sub-tabs --%>
+          <div class="flex gap-2 mb-5">
+            <%= for sub <- ["General Details", "Municipal Growth Outlook"] do %>
+              <button type="button"
+                phx-click="set_other_sub_tab"
+                phx-value-sub={sub}
+                class={[
+                  "px-3 py-1 rounded-full text-xs md:text-sm md:px-4 md:py-1.5 border transition-colors whitespace-nowrap",
+                  if(@other_sub_tab == sub, do: "bg-[#181F27] text-white border-[#181F27]", else: "bg-white text-[#181F27] border-gray-300 hover:border-gray-400")
+                ]}
+              >
+                {sub}
+              </button>
+            <% end %>
+          </div>
+
+          <%= if @other_sub_tab == "General Details" do %>
+            <div class="divide-y divide-gray-100">
+              <div class="flex justify-between items-start py-3">
+                <div>
+                  <p class="text-sm font-semibold text-[#181F27]">Safety</p>
+                  <p class="text-xs text-gray-500 mt-0.5">Local Crime Index</p>
+                </div>
+                <span class={["text-sm font-semibold whitespace-nowrap ml-4", if(safety >= 50, do: "text-green-600", else: "text-red-500")]}>{safety}/100</span>
+              </div>
+              <div class="flex justify-between items-start py-3">
+                <div>
+                  <p class="text-sm font-semibold text-[#181F27]">Noise Level</p>
+                  <% noise_raw = ld[:ambient_noise] || "—" %>
+                  <% noise_parts = String.split(noise_raw, "(", parts: 2) %>
+                  <%= if length(noise_parts) > 1 do %>
+                    <p class="text-xs text-gray-500 mt-0.5">{String.trim_trailing(Enum.at(noise_parts, 1), ")")}</p>
+                  <% end %>
+                </div>
+                <span class="text-sm font-semibold text-[#181F27] whitespace-nowrap ml-4">{String.trim(hd(noise_parts))}</span>
+              </div>
+              <div class="flex justify-between items-start py-3">
+                <p class="text-sm font-semibold text-[#181F27]">Clean Water Quality</p>
+                <span class="text-sm font-semibold text-[#181F27] ml-4">{ld[:clean_water_quality] || "—"}</span>
+              </div>
+              <div class="flex justify-between items-start py-3">
+                <p class="text-sm font-semibold text-[#181F27]">Watershed Grade</p>
+                <span class="text-sm font-semibold text-[#181F27] ml-4">{ld[:watershed_grade] || "—"}</span>
+              </div>
+              <div class="flex justify-between items-start py-3">
+                <p class="text-sm font-semibold text-[#181F27]">Mining Activity Risk</p>
+                <span class="text-sm font-semibold text-[#181F27] ml-4">{ld[:mining_activity_risk] || "—"}</span>
+              </div>
+            </div>
+          <% else %>
+            <div class="divide-y divide-gray-100">
+              <div class="flex justify-between items-start py-3">
+                <div>
+                  <p class="text-sm font-semibold text-[#181F27]">5-Year Infrastructure Budget</p>
+                  <p class="text-xs text-gray-500 mt-0.5">Key investment metric</p>
+                </div>
+                <span class="text-sm font-semibold text-[#181F27] whitespace-nowrap ml-4">{mun[:infrastructure_budget] || "—"}</span>
+              </div>
+              <div class="flex justify-between items-start py-3">
+                <div>
+                  <p class="text-sm font-semibold text-[#181F27]">Investment Impact Summary</p>
+                  <p class="text-xs text-gray-500 mt-0.5">{mun[:summary] || ""}</p>
+                </div>
+                <span class="text-sm font-semibold text-[#181F27] whitespace-nowrap ml-4">{mun[:investment_grade] || "—"}</span>
+              </div>
+              <div class="flex justify-between items-start py-3">
+                <div>
+                  <p class="text-sm font-semibold text-[#181F27]">Comprehensive Plan Grade</p>
+                  <p class="text-xs text-gray-500 mt-0.5">Overall score</p>
+                </div>
+                <span class="text-sm font-semibold text-[#181F27] whitespace-nowrap ml-4">{mun[:plan_grade] || "—"}</span>
+              </div>
+              <div class="flex justify-between items-start py-3">
+                <div>
+                  <p class="text-sm font-semibold text-[#181F27]">Projected Population Growth (5yr)</p>
+                  <p class="text-xs text-gray-500 mt-0.5">Key investment metric</p>
+                </div>
+                <span class="text-sm font-semibold text-[#181F27] whitespace-nowrap ml-4">{mun[:projected_population_growth] || "—"}</span>
+              </div>
+            </div>
+          <% end %>
+        <% end %>
+      </section>
+
+      <%!-- ══ 9. INSPECTION SUMMARY ══ --%>
+      <% insp = @property.inspection_summary || %{} %>
+      <%= if insp != %{} do %>
+      <section class="mb-6" style="content-visibility:auto;contain-intrinsic-size:auto 350px">
+        <h2 class="text-xl font-bold text-[#181F27] mb-4 md:hidden">Inspection Summary</h2>
+        <div class="md:bg-white md:rounded-xl md:border md:border-gray-200 md:p-6">
+          <h2 class="hidden md:block text-xl font-bold text-[#181F27] mb-4">Inspection Summary</h2>
+
+          <%!-- Overall badge row --%>
+          <div class="flex flex-wrap items-center gap-3 mb-5">
+            <%= if insp["condition"] do %>
+              <span class={"px-3 py-1 rounded-full text-sm font-semibold " <>
+                case insp["condition"] do
+                  "Excellent" -> "bg-green-100 text-green-700"
+                  "Good"      -> "bg-blue-100 text-blue-700"
+                  "Fair"      -> "bg-yellow-100 text-yellow-700"
+                  _           -> "bg-red-100 text-red-700"
+                end}>
+                <%= insp["condition"] %>
+              </span>
+            <% end %>
+            <%= if insp["score"] do %>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF8D6] text-[#181F27] text-sm font-semibold">
+                <svg class="w-4 h-4 text-[#FFD20A]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                Score <%= insp["score"] %>/10
+              </span>
+            <% end %>
+          </div>
+
+          <%!-- System notes grid --%>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <%= for {label, key} <- [
+              {"Structural / Foundation", "structural"},
+              {"Roof", "roof"},
+              {"Electrical", "electrical"},
+              {"Plumbing", "plumbing"},
+              {"HVAC", "hvac"}
+            ] do %>
+              <% note = insp[key] %>
+              <%= if note && note != "" do %>
+                <div class="rounded-xl border border-gray-200 bg-white p-4">
+                  <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1"><%= label %></p>
+                  <p class="text-sm text-[#181F27] leading-relaxed"><%= note %></p>
+                </div>
+              <% end %>
+            <% end %>
+          </div>
+
+          <%!-- Repairs & Notes --%>
+          <%= if insp["repairs"] && insp["repairs"] != "" do %>
+            <div class="rounded-xl border border-orange-200 bg-orange-50 p-4 mb-3">
+              <p class="text-xs font-semibold text-orange-700 uppercase tracking-wide mb-1">Recommended Repairs</p>
+              <p class="text-sm text-orange-900 leading-relaxed"><%= insp["repairs"] %></p>
+            </div>
+          <% end %>
+          <%= if insp["notes"] && insp["notes"] != "" do %>
+            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 mb-3">
+              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Additional Notes</p>
+              <p class="text-sm text-[#181F27] leading-relaxed"><%= insp["notes"] %></p>
+            </div>
+          <% end %>
+
+          <%!-- Inspection photos --%>
+          <% main_img = insp["main_image"] %>
+          <% extra_imgs = insp["inspection_images"] || [] %>
+          <%= if main_img || extra_imgs != [] do %>
+            <div class="mt-4">
+              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Inspection Photos</p>
+              <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                <%= if main_img do %>
+                  <div class="relative rounded-xl overflow-hidden aspect-square border-2 border-[#FFD20A]">
+                    <img src={main_img} class="w-full h-full object-cover" alt="Main inspection photo" />
+                    <span class="absolute bottom-1 left-1 text-[10px] font-bold text-white bg-black/50 px-1.5 py-0.5 rounded">Cover</span>
+                  </div>
+                <% end %>
+                <%= for url <- extra_imgs do %>
+                  <div class="rounded-xl overflow-hidden aspect-square border border-gray-200">
+                    <img src={url} class="w-full h-full object-cover" alt="Inspection photo" />
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </section>
+      <% end %>
+
+      <%!-- ══ 10. TITLE SUMMARY ══ --%>
+      <section class="mb-6" style="content-visibility:auto;contain-intrinsic-size:auto 300px">
+        <h2 class="text-xl font-bold text-[#181F27] mb-4 md:hidden">Title Summary</h2>
+        <div class="md:bg-white md:rounded-xl md:border md:border-gray-200 md:p-6">
+          <h2 class="hidden md:block text-xl font-bold text-[#181F27] mb-4">Title Summary</h2>
+          <div class="bg-green-50 rounded-xl p-4 mb-4">
+            <p class="text-sm font-bold text-[#181F27] mb-3">Status</p>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2">
+                <svg class="w-5 h-5 text-green-500 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+                <span class="text-sm text-[#181F27]">{@property[:title_summary][:status]}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <svg class="w-5 h-5 text-green-500 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+                <span class="text-sm text-[#181F27]">{@property[:title_summary][:risk_level]}</span>
+              </div>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <div class="bg-white border border-gray-200 rounded-xl p-4 flex items-start justify-between gap-3 md:block md:bg-transparent md:border-0 md:border-b md:rounded-none md:pb-3">
+              <p class="text-sm font-bold text-[#181F27] shrink-0 md:mb-1">Liens &amp; Judgments</p>
+              <p class="text-sm text-gray-600 text-right md:text-left">{get_in(@property, [:title_summary, :liens_judgments, :description])}</p>
+            </div>
+            <div class="bg-white border border-gray-200 rounded-xl p-4 flex items-start justify-between gap-3 md:block md:bg-transparent md:border-0 md:border-b md:rounded-none md:pb-3">
+              <p class="text-sm font-bold text-[#181F27] shrink-0 md:mb-1">Covenant</p>
+              <p class="text-sm text-gray-600 text-right md:text-left">{get_in(@property, [:title_summary, :covenant, :description])}</p>
+            </div>
+            <div class="bg-white border border-gray-200 rounded-xl p-4 flex items-start justify-between gap-3 md:block md:bg-transparent md:border-0 md:rounded-none">
+              <p class="text-sm font-bold text-[#181F27] shrink-0 md:mb-1">Easement</p>
+              <p class="text-sm text-gray-600 text-right md:text-left">{get_in(@property, [:title_summary, :easement, :description])}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <%!-- ══ 11. MONTHLY BREAKDOWN ══ --%>
+      <section class="mb-8" style="content-visibility:auto;contain-intrinsic-size:auto 300px">
+        <div class="md:bg-white md:rounded-xl md:border md:border-gray-200 md:p-6">
+          <h2 class="text-[18px] md:text-xl font-bold text-[#181F27] mb-3 md:mb-4">Monthly Breakdown</h2>
+          <div class="md:hidden bg-white border border-gray-200 rounded-xl overflow-hidden">
+            <div class="flex items-center justify-between h-12 px-4"><span class="text-sm text-gray-500">Mortgage Estimate</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:mortgage])}</span></div>
+            <div class="border-t border-gray-100"/>
+            <div class="flex items-center justify-between h-12 px-4"><span class="text-sm text-gray-500">Property Tax</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:property_tax])}</span></div>
+            <div class="border-t border-gray-100"/>
+            <div class="flex items-center justify-between h-12 px-4"><span class="text-sm text-gray-500">Insurance</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:insurance])}</span></div>
+            <div class="border-t border-gray-100"/>
+            <div class="flex items-center justify-between h-12 px-4"><span class="text-sm text-gray-500">HOA</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:hoa])}</span></div>
+            <div class="border-t border-gray-100"/>
+            <div class="flex items-center justify-between h-12 px-4"><span class="text-sm text-gray-500">Utilities</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:utilities])}</span></div>
+            <div class="border-t border-gray-200"/>
+            <div class="flex items-center justify-between py-3 px-4 bg-[#CDD8E6]">
+              <span class="text-sm font-semibold text-[#181F27]">Monthly Payment Estimate</span>
+              <span class="text-sm font-bold text-[#181F27]">${format_price(@property[:monthly_breakdown][:total])}</span>
+            </div>
+          </div>
+          <div class="hidden md:grid grid-cols-2 gap-2">
+            <div class="flex items-center justify-between h-12 px-3 bg-[#FAFAFA] border border-[#F2F1ED] rounded-lg"><span class="text-sm text-gray-500">Mortgage Estimate</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:mortgage])}</span></div>
+            <div class="flex items-center justify-between h-12 px-3 bg-[#FAFAFA] border border-[#F2F1ED] rounded-lg"><span class="text-sm text-gray-500">Property Tax</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:property_tax])}</span></div>
+            <div class="flex items-center justify-between h-12 px-3 bg-[#FAFAFA] border border-[#F2F1ED] rounded-lg"><span class="text-sm text-gray-500">Insurance</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:insurance])}</span></div>
+            <div class="flex items-center justify-between h-12 px-3 bg-[#FAFAFA] border border-[#F2F1ED] rounded-lg"><span class="text-sm text-gray-500">HOA</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:hoa])}</span></div>
+            <div class="flex items-center justify-between h-12 px-3 bg-[#FAFAFA] border border-[#F2F1ED] rounded-lg"><span class="text-sm text-gray-500">Utilities</span><span class="text-sm font-semibold text-[#181F27]">${format_price(@property[:monthly_breakdown][:utilities])}</span></div>
+            <div class="flex items-center justify-between py-2.5 px-3 bg-[#CDD8E6] rounded-lg"><span class="text-sm font-semibold text-[#181F27]">Monthly Payment Estimate</span><span class="text-sm font-bold text-[#181F27]">${format_price(@property[:monthly_breakdown][:total])}</span></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  <% end %>
+</div>
+
+<%!-- ══ LIGHTBOX ══ --%>
+<%= if @lightbox_open do %>
+  <%!-- Backdrop — click closes --%>
+  <div class="fixed inset-0 z-[60] bg-black/90" phx-click="close_lightbox" role="dialog" aria-modal="true"></div>
+  <%!-- Controls + image — above backdrop, pointer-events-none on wrapper --%>
+  <div class="fixed inset-0 z-[61] flex items-center justify-center pointer-events-none">
+    <div class="relative pointer-events-auto">
+      <img src={Enum.at(@images, @lightbox_index)} alt={"Photo #{@lightbox_index + 1}"} class="max-h-[85vh] max-w-[90vw] object-contain rounded-lg"/>
+    </div>
+  </div>
+  <%!-- Absolute UI — z-[62] so they sit above the image wrapper --%>
+  <button type="button" phx-click="close_lightbox" class="fixed top-4 right-4 z-[62] text-white/80 hover:text-white" aria-label="Close">
+    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+  </button>
+  <div class="fixed bottom-5 left-0 right-0 z-[62] text-center text-white/70 text-sm pointer-events-none">{@lightbox_index + 1} / {length(@images)}</div>
+  <button type="button" phx-click="lightbox_prev" class="fixed left-3 top-1/2 -translate-y-1/2 z-[62] bg-black/40 hover:bg-black/60 text-white rounded-full p-2.5" aria-label="Previous">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+  </button>
+  <button type="button" phx-click="lightbox_next" class="fixed right-3 top-1/2 -translate-y-1/2 z-[62] bg-black/40 hover:bg-black/60 text-white rounded-full p-2.5" aria-label="Next">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+  </button>
+<% end %>
+
+<%!-- ══ SHOW ALL MODAL ══ --%>
+<%= if @show_all_modal do %>
+  <%!-- Backdrop — click closes modal --%>
+  <div class="fixed inset-0 z-[60] bg-black/50" phx-click="close_all_modal" role="dialog" aria-modal="true"></div>
+  <%!-- Content — higher z-index, pointer-events-none on wrapper so backdrop clicks pass through --%>
+  <div class="fixed inset-0 z-[61] flex items-center justify-center p-4 pointer-events-none">
+    <div class="w-full max-w-4xl max-h-[85vh] bg-white rounded-xl border border-gray-200 p-6 overflow-y-auto pointer-events-auto">
+      <div class="flex items-center justify-between gap-4 mb-5">
+        <h3 class="text-2xl font-bold text-[#181F27]">All Photos ({length(@images)})</h3>
+        <button type="button" phx-click="close_all_modal" class="text-sm text-[#181F27] underline underline-offset-2">Close</button>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <%= for {url, idx} <- Enum.with_index(@thumb_images) do %>
+          <button type="button" class="aspect-[4/3] rounded-xl overflow-hidden" phx-click="open_lightbox" phx-value-index={idx} aria-label={"Open photo #{idx + 1}"}>
+            <img src={url} alt={"Photo #{idx + 1}"} class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" loading="lazy"/>
+          </button>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>

@@ -26,7 +26,7 @@
     "bedrooms": 2,
     "bathrooms": 1,
     "sqft": 672,
-    "description": "Two bedroom one full bath located in Star City, West Virginia. Close to University Avenue with access to entertainment, shopping, dining and public transportation."
+    "description": "Two bedroom one full bath located in Star City, West Virginia. Close to University Avenue with access to entertainment, shopping, dining and public transportation. This charming home sits on nearly an acre of land with off-street parking for two vehicles. The property features forced air heating and central cooling, making it comfortable year-round. Recent updates include fresh paint and updated fixtures throughout. Ideal for investors or first-time buyers looking for an affordable entry into the Morgantown market, with strong rental demand from WVU students and staff in the area."
   },
 
   "bidding_config": {
@@ -60,7 +60,9 @@
   "interior_features": {
     "bedrooms_and_bathrooms": {
       "bedrooms": "2",
-      "bathrooms": "1"
+      "bathrooms": "1",
+      "full_baths": "1",
+      "half_baths": "0"
     },
     "heating": { "type": "Forced air" },
     "cooling": { "type": "Central" },
@@ -69,12 +71,87 @@
     "total_livable_area": "672 sqft"
   },
 
+  "building": {
+    "stories": "Two-Story",
+    "ceiling_height": "8 ft",
+    "foundation_type": "Pier & Beam",
+    "home_type": "Single Family"
+  },
+
+  "kitchen": {
+    "level": "Main",
+    "countertop": "Laminate",
+    "flooring": "Vinyl",
+    "appliances": ["Oven/Range", "Refrigerator"]
+  },
+
+  "basement": {
+    "condition": "No Basement",
+    "sqft": null,
+    "walkout": false
+  },
+
+  "laundry": {
+    "location": "Main Floor",
+    "setup": "Hookups Only",
+    "washer_dryer_included": false
+  },
+
+  "fireplaces": [],
+
+  "major_updates": {
+    "roof_year": 2018,
+    "roof_material": "Asphalt Shingle",
+    "hvac_year": 2015,
+    "kitchen_year": 2010,
+    "custom_updates": [
+      "Fresh interior paint (2024)",
+      "Updated light fixtures (2024)"
+    ]
+  },
+
+  "interior_features_list": [
+    "Central Air",
+    "Central Heat",
+    "Window Coverings"
+  ],
+
+  "exterior_features_list": [
+    "Driveway",
+    "Fenced Yard",
+    "Shed/Storage"
+  ],
+
+  "community_amenities_list": [],
+
+  "parking_details": {
+    "garage_type": "None",
+    "spaces": 2,
+    "driveway_surface": "Gravel",
+    "other_features": []
+  },
+
+  "utilities_details": {
+    "electricity": "220V / Grid",
+    "water_source": "City / Municipal",
+    "sewer": "City Sewer",
+    "gas": "Natural Gas",
+    "internet": ["Cable", "DSL"]
+  },
+
+  "equipment_details": {
+    "heating": ["Forced Air"],
+    "cooling": ["Central AC"],
+    "water_heater": "Gas Tank",
+    "other_equipment": ["Disposal"]
+  },
+
   "exterior_features": {
     "parking": {
       "total_spaces": "2",
       "features": "Off-street"
     },
-    "exterior": "Other",
+    "exterior": "Metal Siding",
     "lot_size": "0.92 Acres",
     "parcel_number": "3117000202820000"
   },
@@ -92,7 +169,6 @@
   "other_amenities": [
     "Cable TV Ready",
     "Oven/range",
-    "Balcony",
     "Window Coverings"
   ],
 
@@ -148,6 +224,48 @@
     "liens_judgments": {
       "description": "No Liens, Judgments, or Unreleased Mortgages Found."
     }
+  },
+
+  "neighborhood": {
+    "walk_score": 45,
+    "transit_score": 30,
+    "bike_score": 25,
+    "projections_url": "https://example.com/projections",
+    "local_details": {
+      "safety_index": 72,
+      "ambient_noise": "Low (Quiet neighborhood)",
+      "clean_water_quality": "Good",
+      "watershed_grade": "B+",
+      "mining_activity_risk": "Low"
+    },
+    "municipal": {
+      "infrastructure_budget": "$42M (5-year plan)",
+      "investment_grade": "B+",
+      "summary": "Steady investment in roads and utilities",
+      "plan_grade": "A-",
+      "projected_population_growth": "+3.2% (5yr)"
+    },
+    "places": [
+      { "name": "Star City Kroger", "category": "grocery", "distance": "0.3 mi" },
+      { "name": "Aldi Food Market", "category": "grocery", "distance": "1.4 mi" },
+      { "name": "Subway Restaurant", "category": "restaurant", "distance": "0.2 mi" },
+      { "name": "McDonald's", "category": "restaurant", "distance": "0.4 mi" },
+      { "name": "Crockett's Lodge", "category": "restaurant", "distance": "0.5 mi" },
+      { "name": "Lefty's Place", "category": "restaurant", "distance": "0.6 mi" },
+      { "name": "Star City Community Park", "category": "park", "distance": "0.5 mi" },
+      { "name": "Morgantown Rail Trail", "category": "park", "distance": "0.8 mi" },
+      { "name": "CVS Pharmacy", "category": "shopping", "distance": "0.4 mi" },
+      { "name": "Walmart Supercenter", "category": "shopping", "distance": "1.2 mi" },
+      { "name": "Mon Health Medical Center", "category": "hospital", "distance": "2.1 mi" },
+      { "name": "WVU Medicine J.W. Ruby Memorial", "category": "hospital", "distance": "3.4 mi" },
+      { "name": "WesBanco Bank", "category": "bank", "distance": "0.8 mi" },
+      { "name": "City National Bank", "category": "bank", "distance": "1.1 mi" },
+      { "name": "WVU Student Recreation Center", "category": "sports", "distance": "1.2 mi" },
+      { "name": "Star City Pool & Rec", "category": "sports", "distance": "0.6 mi" },
+      { "name": "Star City Elementary School", "category": "school", "distance": "0.6 mi" },
+      { "name": "University High School", "category": "school", "distance": "1.8 mi" },
+      { "name": "WVU Main Campus", "category": "school", "distance": "2.3 mi" }
+    ]
   },
 
   "documents": {

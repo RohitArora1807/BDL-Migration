@@ -19,11 +19,15 @@ defmodule BdlWeb.DashboardLive do
         _ ->
           buyer_app = load_buyer_application(user.id)
           seller_profile = load_seller_profile(user.id)
+          seller_draft = load_seller_draft(user.id)
+          seller_properties = load_seller_properties(user.id)
 
           assign(socket,
             page_title: "Dashboard",
             buyer_application: buyer_app,
             seller_profile: seller_profile,
+            seller_draft: seller_draft,
+            seller_properties: seller_properties,
             portal_tab: :buyer
           )
       end
@@ -52,6 +56,26 @@ defmodule BdlWeb.DashboardLive do
     |> Ash.read_one(authorize?: false)
     |> case do
       {:ok, sp} -> sp
+      _ -> nil
+    end
+  end
+
+  defp load_seller_properties(user_id) do
+    Bdl.Properties.Property
+    |> Ash.Query.for_read(:by_seller, %{seller_id: user_id})
+    |> Ash.read(authorize?: false)
+    |> case do
+      {:ok, props} -> props
+      _ -> []
+    end
+  end
+
+  defp load_seller_draft(user_id) do
+    Bdl.Properties.PropertyDraft
+    |> Ash.Query.for_read(:by_seller, %{seller_id: user_id})
+    |> Ash.read_one(authorize?: false)
+    |> case do
+      {:ok, draft} -> draft
       _ -> nil
     end
   end
@@ -135,7 +159,7 @@ defmodule BdlWeb.DashboardLive do
              :buyer_seller → only when portal_tab == :seller
         ═══════════════════════════════════════════════════════════════════ --%>
         <div :if={@current_user.role == :seller or (@current_user.role == :buyer_seller and @portal_tab == :seller)}>
-          <.seller_dashboard seller_profile={@seller_profile} />
+          <.seller_dashboard seller_profile={@seller_profile} seller_draft={@seller_draft} seller_properties={@seller_properties} />
         </div>
 
       </div>
@@ -361,6 +385,8 @@ defmodule BdlWeb.DashboardLive do
   # ══════════════════════════════════════════════════════════════════════════
 
   attr :seller_profile, :any, default: nil
+  attr :seller_draft, :any, default: nil
+  attr :seller_properties, :list, default: []
 
   defp seller_dashboard(assigns) do
     status = if assigns.seller_profile, do: assigns.seller_profile.profile_status, else: "not_started"
@@ -490,10 +516,10 @@ defmodule BdlWeb.DashboardLive do
       <div :if={@seller_status == "approved"}>
         <%!-- Stats grid --%>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <.stat_card label="Active Listings" value="0" icon="🏠" color="green" />
-          <.stat_card label="Pending Review" value="0" icon="⏳" color="yellow" />
+          <.stat_card label="Active Listings" value={to_string(Enum.count(@seller_properties, &(&1.status == "active")))} icon="🏠" color="green" />
+          <.stat_card label="Pending Review" value={to_string(Enum.count(@seller_properties, &(&1.status == "pending_review")))} icon="⏳" color="yellow" />
           <.stat_card label="Bids Received" value="0" icon="⚡" color="blue" />
-          <.stat_card label="Properties Sold" value="0" icon="✓" color="gray" />
+          <.stat_card label="Properties Sold" value={to_string(Enum.count(@seller_properties, &(&1.status == "sold")))} icon="✓" color="gray" />
         </div>
 
         <%!-- My Properties --%>
@@ -505,11 +531,60 @@ defmodule BdlWeb.DashboardLive do
               </svg>
               <h3 class="text-base font-semibold text-gray-900">My Properties</h3>
             </div>
-            <a href="#" class="px-4 py-2 bg-[#FFD20A] text-[#181F27] rounded-xl font-bold text-sm hover:bg-[#E6BD09] transition-colors">
+            <.link navigate={~p"/list-property"} class="px-4 py-2 bg-[#FFD20A] text-[#181F27] rounded-xl font-bold text-sm hover:bg-[#E6BD09] transition-colors">
               + Register New Property
-            </a>
+            </.link>
           </div>
-          <div class="text-center py-8 text-gray-400">
+
+          <%!-- Resume draft banner --%>
+          <div :if={@seller_draft} class="mb-4 bg-[#FFFCE8] border border-[#FFD20A]/50 rounded-xl p-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">📝</span>
+              <div>
+                <p class="text-sm font-semibold text-[#181F27]">You have an unfinished listing</p>
+                <p class="text-xs text-gray-500 mt-0.5">
+                  Saved through step {@seller_draft.current_step} of 8 — pick up where you left off
+                </p>
+              </div>
+            </div>
+            <.link navigate={~p"/list-property"} class="px-4 py-2 bg-[#FFD20A] text-[#181F27] rounded-xl font-bold text-sm hover:bg-[#E6BD09] transition-colors whitespace-nowrap">
+              Resume →
+            </.link>
+          </div>
+
+          <%!-- Property rows --%>
+          <div :if={Enum.any?(@seller_properties)} class="space-y-3">
+            <div :for={prop <- @seller_properties}
+              class="flex items-center justify-between gap-4 p-4 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-lg shrink-0">🏠</div>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-gray-900 truncate">{prop.title}</p>
+                  <p class="text-xs text-gray-500 truncate">{prop.address}, {prop.city}, {prop.state} {prop.zip}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class={[
+                  "px-2.5 py-0.5 text-xs rounded-full font-semibold",
+                  case prop.status do
+                    "active"         -> "bg-green-100 text-green-700"
+                    "pending_review" -> "bg-yellow-100 text-yellow-700"
+                    "sold"           -> "bg-gray-100 text-gray-600"
+                    _                -> "bg-gray-100 text-gray-600"
+                  end
+                ]}>
+                  {prop.status |> String.replace("_", " ") |> String.capitalize()}
+                </span>
+                <.link navigate={~p"/properties/#{prop.id}"}
+                  class="text-xs font-semibold text-[#181F27] hover:underline">
+                  View →
+                </.link>
+              </div>
+            </div>
+          </div>
+
+          <%!-- Empty state --%>
+          <div :if={Enum.empty?(@seller_properties)} class="text-center py-8 text-gray-400">
             <div class="text-3xl mb-2">🏠</div>
             <p class="text-sm font-medium text-gray-500">No properties registered yet</p>
             <p class="text-xs text-gray-400 mt-1">Register your first property to start receiving bids</p>

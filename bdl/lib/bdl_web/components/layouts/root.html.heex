@@ -6,12 +6,18 @@
     <meta name="csrf-token" content={get_csrf_token()} />
     <meta name="description" content="BidLightning — Premium real estate bidding platform. Buy and sell properties through structured, transparent 30/30/30 auctions." />
     <.live_title default="Bid Lightning" suffix=" · Bid Lightning" phx-no-format>{assigns[:page_title]}</.live_title>
+    <%!-- Preconnect: S3 bucket (property images), Mapbox (maps), Unsplash (demo images) --%>
+    <link rel="preconnect" href="https://bidlightning-property-images.s3.us-east-1.amazonaws.com" crossorigin />
+    <link rel="preconnect" href="https://api.mapbox.com" crossorigin />
+    <link rel="dns-prefetch" href="https://images.unsplash.com" />
+    <%!-- Preload LCP hero on static pages --%>
     <%= if assigns[:preload_hero] do %>
     <link rel="preload" as="image" href="/images/hero/heroSection1.webp" fetchpriority="high" />
     <% end %>
-    <%!-- Preconnect to external image CDNs so DNS+TLS is ready before images fetch --%>
-    <link rel="preconnect" href="https://images.unsplash.com" />
-    <link rel="dns-prefetch" href="https://images.unsplash.com" />
+    <%!-- Preload the first property image as LCP on detail pages --%>
+    <%= if url = assigns[:preload_image] do %>
+    <link rel="preload" as="image" href={url} fetchpriority="high" />
+    <% end %>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <%= if assigns[:needs_stripe] do %>
     <script src="https://js.stripe.com/v3/"></script>

@@ -187,6 +187,10 @@ defmodule Bdl.Accounts.User do
       end
     end
 
+    read :inspectors do
+      filter expr(role == :inspector)
+    end
+
     # Kept for internal use (admin lookups, etc.)
     read :get_by_email do
       argument :email, :string, allow_nil?: false
