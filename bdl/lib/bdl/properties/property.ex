@@ -207,7 +207,10 @@ defmodule Bdl.Properties.Property do
 
     read :by_inspector_completed do
       argument :inspector_id, :integer, allow_nil?: false
-      filter expr(inspector_id == ^arg(:inspector_id) and status == "inspection_completed")
+      filter expr(
+        inspector_id == ^arg(:inspector_id) and
+        status in ["inspection_completed", "active", "rejected"]
+      )
     end
 
     read :by_seller do

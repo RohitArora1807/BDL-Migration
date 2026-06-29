@@ -25,8 +25,6 @@ defmodule BdlWeb.Properties.ShowLive do
        show_all_modal: false,
        end_at: nil,
        countdown: %{days: 0, hours: 0, minutes: 0, seconds: 0, expired: true},
-       description_expanded: false,
-       features_expanded: false,
        neighborhood_tab: "Places",
        neighborhood_pill: "grocery",
        other_sub_tab: "General Details",
@@ -44,11 +42,13 @@ defmodule BdlWeb.Properties.ShowLive do
   def handle_params(%{"id" => id}, _uri, socket) do
     case load_property(id) do
       {:ok, property} ->
-        end_at      = parse_end_at(get_in(property, [:bidding_config, :bidding_end_at]))
-        raw_images  = get_in(property, [:images, :image_urls]) || []
-        images      = Enum.map(raw_images, &cdn_url/1)
-        thumb_images = Enum.map(raw_images, &cdn_url_thumb/1)
-        map_address = "#{property[:address]}, #{property[:city]}, #{property[:state]} #{property[:zip]}"
+        end_at       = parse_end_at(get_in(property, [:bidding_config, :bidding_end_at]))
+        raw_images   = get_in(property, [:images, :image_urls]) || []
+        insp         = property[:inspection_summary] || %{}
+        insp_all     = Enum.reject([insp["main_image"] | (insp["inspection_images"] || [])], &is_nil/1)
+        images       = Enum.map(raw_images, &cdn_url/1) ++ insp_all
+        thumb_images = Enum.map(raw_images, &cdn_url_thumb/1) ++ insp_all
+        map_address  = "#{property[:address]}, #{property[:city]}, #{property[:state]} #{property[:zip]}"
 
         {:noreply,
          assign(socket,
@@ -120,16 +120,6 @@ defmodule BdlWeb.Properties.ShowLive do
   @impl true
   def handle_event("close_all_modal", _params, socket) do
     {:noreply, assign(socket, show_all_modal: false)}
-  end
-
-  @impl true
-  def handle_event("toggle_description", _params, socket) do
-    {:noreply, assign(socket, description_expanded: !socket.assigns.description_expanded)}
-  end
-
-  @impl true
-  def handle_event("toggle_features", _params, socket) do
-    {:noreply, assign(socket, features_expanded: !socket.assigns.features_expanded)}
   end
 
   @impl true
@@ -249,9 +239,7 @@ defmodule BdlWeb.Properties.ShowLive do
       images: %{
         main_image_url: p.image_url,
         image_urls: case p.image_urls || [] do
-          [] ->
-            fallbacks = [p.image_url, get_in(p.inspection_summary || %{}, ["main_image"])]
-            Enum.reject(fallbacks, &is_nil/1)
+          [] -> Enum.reject([p.image_url], &is_nil/1)
           urls -> urls
         end,
         matterport_id: p.matterport_id

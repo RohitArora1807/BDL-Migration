@@ -116,10 +116,9 @@ defmodule BdlWeb.Properties.SubmitLive do
     socket = if socket.assigns.step == 7, do: consume_documents(socket), else: socket
     case validate_step(socket) do
       :ok ->
-        socket =
-          socket
-          |> assign(step: min(socket.assigns.step + 1, @total_steps), errors: %{})
-          |> persist_draft()
+        next_step = min(socket.assigns.step + 1, @total_steps)
+        socket = assign(socket, step: next_step, errors: %{})
+        send(self(), {:persist_draft, socket.assigns.current_user.id, next_step, build_form_data(socket.assigns)})
         {:noreply, socket}
       {:error, errors} ->
         {:noreply, assign(socket, errors: errors)}
@@ -302,6 +301,19 @@ defmodule BdlWeb.Properties.SubmitLive do
         {:noreply, assign(socket, saving: false, errors: %{terms: "Please accept all terms before submitting"})}
       {:error, _} ->
         {:noreply, assign(socket, saving: false, errors: %{submit: "Submission failed. Please check your inputs and try again."})}
+    end
+  end
+
+  @impl true
+  def handle_info({:persist_draft, seller_id, step, form_data}, socket) do
+    case Ash.create(
+           Bdl.Properties.PropertyDraft,
+           %{seller_id: seller_id, current_step: step, form_data: form_data},
+           action: :save,
+           authorize?: false
+         ) do
+      {:ok, draft} -> {:noreply, assign(socket, draft_id: draft.id)}
+      _ -> {:noreply, socket}
     end
   end
 
@@ -701,20 +713,6 @@ defmodule BdlWeb.Properties.SubmitLive do
     |> case do
       {:ok, draft} -> draft
       _ -> nil
-    end
-  end
-
-  defp persist_draft(socket) do
-    a = socket.assigns
-
-    case Ash.create(
-           Bdl.Properties.PropertyDraft,
-           %{seller_id: a.current_user.id, current_step: a.step, form_data: build_form_data(a)},
-           action: :save,
-           authorize?: false
-         ) do
-      {:ok, draft} -> assign(socket, draft_id: draft.id)
-      _ -> socket
     end
   end
 

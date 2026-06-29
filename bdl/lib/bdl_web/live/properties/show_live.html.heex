@@ -328,13 +328,19 @@
 
           <%!-- Mobile: line-clamp + show more --%>
           <div class="md:hidden">
-            <p class={["text-sm text-gray-600 leading-relaxed whitespace-pre-wrap break-words", if(!@description_expanded, do: "line-clamp-3", else: "")]}>
+            <p id="desc-mobile-text" class="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap break-words line-clamp-3">
               {@property[:basics][:description]}
             </p>
-            <button type="button" phx-click="toggle_description"
+            <button type="button"
+              phx-click={
+                JS.toggle_class("line-clamp-3", to: "#desc-mobile-text")
+                |> JS.toggle(to: "#desc-mob-more")
+                |> JS.toggle(to: "#desc-mob-less")
+              }
               class="mt-2 text-[#181F27] text-xs font-bold flex items-center gap-1 uppercase tracking-wider">
-              {if @description_expanded, do: "SHOW LESS", else: "SHOW MORE"}
-              <svg class={["w-4 h-4 transition-transform", if(@description_expanded, do: "rotate-180", else: "")]} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <span id="desc-mob-more">SHOW MORE</span>
+              <span id="desc-mob-less" class="hidden">SHOW LESS</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
               </svg>
             </button>
@@ -342,16 +348,21 @@
 
           <%!-- Desktop: fade + show all --%>
           <div class="hidden md:flex flex-col overflow-hidden">
-            <div class={["relative overflow-hidden", if(!@description_expanded, do: "max-h-[120px]", else: "")]}>
+            <div id="desc-body" class="relative overflow-hidden max-h-[120px]">
               <p class="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap break-words">{@property[:basics][:description]}</p>
-              <%= if !@description_expanded do %>
-                <div class="pointer-events-none absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-white to-transparent" />
-              <% end %>
+              <div id="desc-fade" class="pointer-events-none absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-white to-transparent"></div>
             </div>
             <div class="mt-3 flex justify-end">
-              <button type="button" phx-click="toggle_description"
+              <button type="button"
+                phx-click={
+                  JS.toggle_class("max-h-[120px]", to: "#desc-body")
+                  |> JS.toggle(to: "#desc-fade")
+                  |> JS.toggle(to: "#desc-desk-more")
+                  |> JS.toggle(to: "#desc-desk-less")
+                }
                 class="text-sm text-[#181F27] underline underline-offset-2 hover:opacity-70">
-                {if @description_expanded, do: "Show less", else: "Show all"}
+                <span id="desc-desk-more">Show all</span>
+                <span id="desc-desk-less" class="hidden">Show less</span>
               </button>
             </div>
           </div>
@@ -436,7 +447,7 @@
           </div>
         <% end %>
 
-        <%= if @features_expanded do %>
+        <div id="extra-features" class="hidden">
           <%!-- Building Structure --%>
           <div class="border border-[#D9DEE5] rounded mb-3 overflow-hidden">
             <div class="bg-[#C8D3DF] px-3 py-2">
@@ -646,14 +657,21 @@
               </div>
             </div>
           <% end %>
-        <% end %>
+        </div>
 
-        <button type="button" phx-click="toggle_features"
+        <button type="button"
+          phx-click={
+            JS.toggle_class("hidden", to: "#extra-features")
+            |> JS.toggle_class("rotate-180", to: "#features-icon")
+            |> JS.toggle(to: "#feat-more")
+            |> JS.toggle(to: "#feat-less")
+          }
           class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#181F27] hover:text-[#303E4E] transition-colors">
-          <svg class={["w-4 h-4 transition-transform", if(@features_expanded, do: "rotate-180", else: "")]} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg id="features-icon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
           </svg>
-          {if @features_expanded, do: "Show less details", else: "Show more details"}
+          <span id="feat-more">Show more details</span>
+          <span id="feat-less" class="hidden">Show less details</span>
         </button>
       </section>
 
@@ -1031,27 +1049,6 @@
             </div>
           <% end %>
 
-          <%!-- Inspection photos --%>
-          <% main_img = insp["main_image"] %>
-          <% extra_imgs = insp["inspection_images"] || [] %>
-          <%= if main_img || extra_imgs != [] do %>
-            <div class="mt-4">
-              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Inspection Photos</p>
-              <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                <%= if main_img do %>
-                  <div class="relative rounded-xl overflow-hidden aspect-square border-2 border-[#FFD20A]">
-                    <img src={main_img} class="w-full h-full object-cover" alt="Main inspection photo" />
-                    <span class="absolute bottom-1 left-1 text-[10px] font-bold text-white bg-black/50 px-1.5 py-0.5 rounded">Cover</span>
-                  </div>
-                <% end %>
-                <%= for url <- extra_imgs do %>
-                  <div class="rounded-xl overflow-hidden aspect-square border border-gray-200">
-                    <img src={url} class="w-full h-full object-cover" alt="Inspection photo" />
-                  </div>
-                <% end %>
-              </div>
-            </div>
-          <% end %>
         </div>
       </section>
       <% end %>

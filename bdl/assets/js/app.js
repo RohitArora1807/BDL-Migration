@@ -138,7 +138,7 @@ Hooks.MapboxMap = {
       io.disconnect()
       this._io = null
       this._initMap(token)
-    }, { rootMargin: '200px 0px' })
+    }, { rootMargin: '400px 0px' })
     io.observe(this.el)
     this._io = io
   },

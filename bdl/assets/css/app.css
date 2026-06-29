@@ -119,6 +119,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* App is designed for light mode only — lock colour-scheme so native form controls
+   (date pickers, scrollbars, etc.) always render in light mode regardless of OS setting */
+body {
+  color-scheme: light;
+  color: #111827;
+}
+
 /* Override browser autofill background color (Chrome/Edge inject a blue-gray bg) */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
@@ -149,8 +156,10 @@ input[type="checkbox"] {
   accent-color: #FFD20A;
 }
 
-/* Force select dropdowns to white background + dark text regardless of daisyUI theme */
-select {
+/* Force all form controls to light mode — app is light-only; dark theme breaks text visibility */
+select,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea {
   color-scheme: light;
   background-color: #ffffff !important;
   color: #111827 !important;
@@ -159,4 +168,10 @@ select {
 select option {
   background-color: #ffffff;
   color: #111827;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #9ca3af !important;
+  opacity: 1;
 }

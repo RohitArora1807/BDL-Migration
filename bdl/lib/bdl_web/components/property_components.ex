@@ -10,7 +10,11 @@ defmodule BdlWeb.PropertyComponents do
     <article class="bg-[#FAFAFA] border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col overflow-hidden">
       <div class="relative w-full h-56 sm:h-64 bg-gray-200 overflow-hidden group">
         <img
-          src={optimized_url(@property.image_url)}
+          src={
+            optimized_url(@property.image_url) ||
+            cdn_url_thumb(List.first(@property.image_urls || [])) ||
+            get_in(@property.inspection_summary || %{}, ["main_image"])
+          }
           alt={@property.title}
           width="500"
           height="375"
